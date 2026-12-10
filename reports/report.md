@@ -46,11 +46,11 @@ python run.py --method agent --input data/submission/inputs.jsonl --output data/
 
 ## 4. Согласование
 
-Автор разметки — `nikita`. Независимую проверку всех 12 claims сделал `student_02`: статья и исходная фраза сверены с блоками, `source_checked` истинно. Разногласий по вердикту нет. В `reviews.jsonl` у каждой строки `agreed: true`. В `final_annotations.jsonl` у каждой строки `review_status: agreed` и `reviewer_id: student_02`.
+Автор разметки — `nikita`. Независимую проверку всех 12 claims сделал `Alexander`: статья и исходная фраза сверены с блоками, `source_checked` истинно. Разногласий по вердикту нет. В `reviews.jsonl` у каждой строки `agreed: true`. В `final_annotations.jsonl` у каждой строки `review_status: agreed` и `reviewer_id: Alexander`.
 
 Единственное место, где сырые модели расходятся с людьми, и это вопрос формулировки, а не потерянной таблицы, — `cub_01`. Оба человека оставляют текст claim как в abstract и вердикт `overclaimed`: «most existing» и «full spectrum of real-world RAG» шире семи протестированных методов. Компромисс не в том, чтобы переписать claim в более узкий, а в том, чтобы не принимать абстрактную фразу за доказательство широкого вывода.
 
-Перефразирования восьми claims для проверки устойчивости `student_02` отметил как смысловые эквиваленты: числа, метрики, датасеты и область применимости не менялись. В `data/robustness/manifest.jsonl` у этих строк `semantic_equivalence_checked: true` и `checked_by: student_02`.
+Перефразирования восьми claims для проверки устойчивости `Alexander` отметил как смысловые эквиваленты: числа, метрики, датасеты и область применимости не менялись. В `data/robustness/manifest.jsonl` у этих строк `semantic_equivalence_checked: true` и `checked_by: Alexander`.
 
 ## 5. Результаты
 
