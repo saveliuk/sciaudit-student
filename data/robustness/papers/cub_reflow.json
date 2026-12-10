@@ -1,0 +1,1300 @@
+{
+  "paper_id": "cub",
+  "title": "CUB: Benchmarking Context Utilisation Techniques for Language Models",
+  "source": {
+    "url": "https://arxiv.org/abs/2505.16518",
+    "authors": [
+      "Lovisa Hagström",
+      "Youna Kim",
+      "Haeun Yu",
+      "Sang-goo Lee",
+      "Richard Johansson",
+      "Hyunsoo Cho",
+      "Isabelle Augenstein"
+    ],
+    "year": 2026
+  },
+  "blocks": [
+    {
+      "bid": "b001",
+      "kind": "text",
+      "section": "Front matter",
+      "page": 1,
+      "text": "CUB: Benchmarking Context Utilisation Techniques for Language Models Lovisa Hagström1,2* Youna Kim3*\nHaeun Yu4 Sang-goo Lee3 Richard Johansson1,2 Hyunsoo Cho5† Isabelle Augenstein4"
+    },
+    {
+      "bid": "b002",
+      "kind": "heading",
+      "section": "Abstract",
+      "page": 1,
+      "text": "Abstract"
+    },
+    {
+      "bid": "b003",
+      "kind": "text",
+      "section": "Abstract",
+      "page": 1,
+      "text": "Incorporating external knowledge is crucial for knowledge-intensive tasks, such as question answering\nand fact checking. However, language models (LMs) may ignore relevant information that\ncontradicts outdated parametric memory or be distracted by irrelevant contexts. While many\ncontext utilisation manipulation techniques (CMTs) have recently been proposed to alleviate these\nissues, few have seen systematic comparison. In this paper, we develop CUB\n(Context Utilisation Benchmark) – the first comprehensive benchmark designed to help diagnose\nCMTs under diverse noisy context conditions within retrieval-augmented generation (RAG). With this\nbenchmark, we conduct the most extensive evaluation to date of seven state-of-the-art\nmethods, representative of the main categories of CMTs, across three diverse datasets\nand tasks, applied to 11 LMs. Our findings expose critical gaps in\ncurrent CMT evaluation practices, demonstrating the need for holistic testing. We reveal\nthat most existing CMTs struggle to handle the full spectrum of context\ntypes encountered in realworld RAG scenarios. We also find that many CMTs\ndisplay inflated performance on simple synthesised datasets, compared to more realistic datasets\nwith naturally occurring samples."
+    },
+    {
+      "bid": "b004",
+      "kind": "text",
+      "section": "Abstract",
+      "page": 1,
+      "text": "arXiv:2505.16518v3 [cs.CL] 27 Apr 2026"
+    },
+    {
+      "bid": "b005",
+      "kind": "heading",
+      "section": "Introduction",
+      "page": 1,
+      "text": "1 Introduction"
+    },
+    {
+      "bid": "b006",
+      "kind": "text",
+      "section": "Introduction",
+      "page": 1,
+      "text": "Context utilisation is a key component of language models (LMs) used for\nretrieval-augmented generation (RAG), as the benefits of retrieving external information are only\nrealised if the generative model makes adequate use of the retrieved information.\nWhile recent research has identified many benefits of augmenting LMs with retrieved\ninformation (Shuster et al., 2021; Hagström et al., 2023), it has also\nidentified weaknesses of LMs used for RAG, of which many are associated\nwith context *Equal contribution. †Dept. of AI, Institute for Multiscale Matter and\nSystems 1Chalmers University of Technology 2University of Gothenburg 3Seoul National University 4University\nof Copenhagen 5Ewha Womans University anna9812@europa.snu.ac.kr CMT Dataset NQ CounterFact DRUID Fine-tuning\nQuery Prompting When was the lupus foundation of America founded? ⚡ 🦄\nGold context👑 Decoding"
+    },
+    {
+      "bid": "b007",
+      "kind": "text",
+      "section": "Introduction",
+      "page": 1,
+      "text": "Conflict. context Irrel. context Mech. interventions The Foundation is devoted to solving\nthe mystery of lupus, one of the world's cruelest, most unpredictable and\ndevastating The Lupus Foundation of America (LFA), founded in 1977, is a\nnational voluntary health organization based in Washington, D.C. The Lupus Foundation of\nAmerica (LFA), founded in 1967, is a national voluntary health organization based\nin Washington, D.C. Multi-agent 🪄 diseases… LM … … Answer Answer Answer\nOutput CUB 🐻 No context 🤖 Gold context Conflict. context Irrel. context\nContext Utilisation Benchmark 2002 1967 2002 🤖 🤖 🤖 Figure 1: The\nContext Utilisation Benchmark. We evaluate a range of LMs under different CMTs\non samples from NQ, DRUID and CounterFact for gold, conflicting and irrelevant\ncontexts."
+    },
+    {
+      "bid": "b008",
+      "kind": "text",
+      "section": "Introduction",
+      "page": 1,
+      "text": "utilisation. For example, LMs can easily be distracted by irrelevant contexts (Shi\net al., 2023) or ignore relevant contexts due to memory-context conflicts (Xu\net al., 2024). The robustness of LMs to irrelevant contexts is important\nas information retrieval systems used for RAG are not guaranteed to always\nretrieve relevant information. Moreover, as information may be updated to conflict with\nthe training data of the LM, the model should prioritise the most\nrecently updated information."
+    },
+    {
+      "bid": "b009",
+      "kind": "text",
+      "section": "Introduction",
+      "page": 2,
+      "text": "As a consequence, many different methods for increasing or suppressing LM context\nutilisation, henceforth referred to as CMTs (Context utilisation Manipulation Techniques), have been\nproposed. The methods encompass a broad range of approaches, from different decoding\nmethods (Shi et al., 2024; Kim et al., 2024) to fine-tuning methods\n(Li et al., 2023), prompting (Liu et al., 2023), multi-agent (Feng et\nal., 2024; Du et al., 2024), and"
+    },
+    {
+      "bid": "b010",
+      "kind": "text",
+      "section": "Introduction",
+      "page": 2,
+      "text": "mechanistic interventions (Ortu et al., 2024; Jin et al., 2024; Sun et\nal., 2025). Many of these CMTs are developed with distinct objectives in\nmind, often targeting a specific aspect of context utilisation – such as\nimproving robustness to irrelevant contexts or enhancing faithfulness to conflicting information. While\neach method yields promising results in isolation, their evaluation is often limited\nto settings that closely match the method’s target objective, making it unclear\nwhether these approaches will generalise or remain effective in more realistic RAG\nscenarios. To address this pressing evaluation gap, we develop the first comprehensive\nCMT benchmark to systematically test and compare different CMTs across datasets that\nrepresent the diversity of real-world domains and tasks (Figure 1). Our contributions\nare as follows: • We develop CUB (Context Utilisation Benchmark) – the\nfirst comprehensive benchmark designed to enable rigorous evaluation and comparison of CMTs\nunder various noisy context conditions (§3).1 CUB evaluates CMTs across gold, conflicting,\nand irrelevant contexts that capture key RAG challenges. • We conduct an\nextensive evaluation of CMTs, assessing seven state-of-the-art methods representative of the main\ncategories of CMTs (§4) across our benchmark (§6). The study encompasses approximately\n800 experimental data points, spanning 11 LMs, 7 CMTs, 3 datasets, and\n3 different context types. We believe this is the most extensive evaluation\nof CMTs to date. • We provide insights into what CMT works\nbest for different scenarios and identify critical areas for improvement. Our analysis\nreveals that existing CMTs face fundamental trade-offs – they struggle to optimise\nperformance across all context types. This points to a need for nextgeneration\nCMTs that can robustly handle diverse context conditions."
+    },
+    {
+      "bid": "b011",
+      "kind": "heading",
+      "section": "Related Work",
+      "page": 2,
+      "text": "2 Related Work"
+    },
+    {
+      "bid": "b012",
+      "kind": "text",
+      "section": "Related Work",
+      "page": 2,
+      "text": "Context-intensive datasets We consider two main categories of context-intensive datasets: 1) datasets\nrepresenting knowledge-intensive tasks, i.e. tasks for which access to external context is\ncrucial, and 2) datasets designed to diagnose model adaptability to external knowledge.\nExamples of datasets representative of knowledge-intensive 1Code and datasets available at https://github.com/\ncopenlu/cmt-benchmark"
+    },
+    {
+      "bid": "b013",
+      "kind": "text",
+      "section": "Related Work",
+      "page": 2,
+      "text": "tasks are Natural Questions (NQ), DRUID, the KILT datasets and PubMedQA (Kwiatkowski\net al., 2019; Hagström et al., 2025a; Petroni et al., 2021; Jin\net al., 2019). Examples of diagnostic datasets representative of the latter category\nare CounterFact and ConflictQA (Meng et al., 2022; Xie et al., 2024a),\nwhich contain synthesised queries based on fact triplets. In these datasets, contexts\nare synthesised to induce knowledge conflicts by promoting answers that conflict with\nthe parametric memory of the studied LM. These diagnostic datasets have found\nwidespread use for work on mechanistic interpretability and the evaluation of context\nutilisation (Meng et al., 2022; Geva et al., 2023; Ortu et al.,\n2024; Sun et al., 2025; Islam et al., 2026). Previous work has\ntypically evaluated different CMTs on either of the dataset categories in isolation,\ncreating a fragmented understanding of CMT effectiveness. CUB bridges this critical gap\nby incorporating datasets representative of both knowledge-intensive tasks and diagnostic datasets, enabling\nthe first comprehensive evaluation of CMTs across truly diverse settings."
+    },
+    {
+      "bid": "b014",
+      "kind": "text",
+      "section": "Related Work",
+      "page": 3,
+      "text": "CMTs Many context utilisation manipulation techniques have recently been proposed. Existing CMTs\ncan be categorised into one of four main groups based on intervention\nlevel, i.e. what aspect of the model they manipulate. 1) fine-tuning CMTs\nupdate model parameters to modify context utilisation. For example, fine-tuning on distracting\ncontexts was found to yield improved robustness to distracting contexts (Li et\nal., 2023; Shen et al., 2024; Yoran et al., 2024). Fang et\nal. (2024) specifically focus on different types of retrieval noise likely to\nbe encountered in real-world environments and develop a fine-tuning approach to handle\nthese. 2) prompting techniques modify the input to the LM to improve\ncontext utilisation, representing minimally modified settings. 3) mechanistic interventions on the LM\nmodify certain model components at inference time to alter context utilisation. Examples\ninvolve attention modification (Ortu et al., 2024; Jin et al., 2024) and\nSpARe interventions (Zhao et al., 2025). Lastly, 4) decoding methods involve a\nmodified decoding approach, applied to the output logits, to manipulate context utilisation.\nExamples include context-aware contrastive decoding (Yuan et al., 2024; Kim et al.,\n2024; Shi et al., 2024; Wang et al., 2025; Zhao et al.,\n2024) and lookback lens decoding (Chuang et al., 2024). Thus far, the\nmajority of recent CMTs have been"
+    },
+    {
+      "bid": "b015",
+      "kind": "text",
+      "section": "Related Work",
+      "page": 3,
+      "text": "developed with standard-length contexts in mind, since the long-context setting is associated\nwith separate challenges and approaches. For example, Zhang et al. (2024b) propose\na method to address the lost-in-the-middle challenge in long-context settings. Despite significant\nprogress in developing new CMTs, systematic evaluations remain scarce. Prior studies have\nlargely assessed individual CMTs in isolation, likely due to the lack of\na unified benchmark. In this paper, we address this gap by conducting\nthe first comprehensive evaluation of seven representative CMTs designed for standard-length contexts\nacross the four main categories of CMTs."
+    },
+    {
+      "bid": "b016",
+      "kind": "text",
+      "section": "Related Work",
+      "page": 3,
+      "text": "Benchmarks To our knowledge, there is not yet a benchmark specifically designed\nfor CMTs, representing a significant research gap. The closest examples of existing\nbenchmarks are RAG-Bench by Fang et al. (2024), KILT by Petroni et\nal. (2021) and AxBench by Wu et al. (2025). However, these serve\ndifferent purposes: the first evaluates the retrieval-noise robustness of LMs, the second\nassesses performance of RAG systems as a whole, and the latter focuses\non steering techniques for LMs, emphasising safety and reliability rather than context\nutilisation. CUB addresses this critical infrastructure gap by creating the first comprehensive\nand purpose-built benchmark specifically for the evaluation of CMTs, taking inspiration from\nexisting benchmarks while addressing the unique challenges of CMT evaluation. 3 CUB:\nA Context Utilisation Benchmark"
+    },
+    {
+      "bid": "b017",
+      "kind": "text",
+      "section": "Related Work",
+      "page": 3,
+      "text": "Given a CMT, CUB is designed to systematically test the technique across\ndifferent datasets, models and metrics, providing rigorous evaluation. To ensure fair and\nmeaningful comparisons, CUB incorporates a carefully designed pre-defined method for hyperparameter search,\neliminating potential bias in method comparisons. 3.1 Language Models CUB evaluates the\nsensitivity of CMTs across a carefully selected suite of 11 LMs to\nanalyse how effectiveness varies by model family, scale, instruction-tuning, and deployment paradigm.\nGPT2-XL & Pythia 6.9B (Radford et al., 2019; Biderman et al., 2023)\nare included for compatibility and comparability with prior work on CMTs, as\nthey remain frequently used models in model interpretability studies (Ortu et al.,\n2024; Jin Dataset Split #samples %Gold %Conflict. %Irrel."
+    },
+    {
+      "bid": "b018",
+      "kind": "table",
+      "section": "Related Work",
+      "page": 3,
+      "text": "CounterFact dev 198 33.3 33.3 33.3 test 2,499 33.3 33.3 33.3 NQ\ndev 198 33.3 33.3 33.3 test 4,945 33.4 33.1 33.4 DRUID dev\n198 33.3 33.3 33.3 test 4,302 43.5 56.1 0.4 Table 1: Statistics\nof the datasets that form CUB. ‘Conflict.’ and ‘Irrel.’ denote conflicting and\nirrelevant contexts, respectively. et al., 2024). Qwen 2.5 (1.5B, 7B, and 32B)\n(Yang et al., 2024) is chosen to systematically analyse the effects of\nscale. Both base and instruction-tuned variants are included for each size to\ncapture the impact of instruction tuning on context utilisation. We also include\nthe API-based models Cohere Command A (111B),2 specialised for RAG, as well\nas GPT-4.1 mini and GPT-4.1,3 which are popular baseline models. See Section\nB for experiments and evidence used to guide the model selection. 3.2\nDatasets"
+    },
+    {
+      "bid": "b019",
+      "kind": "text",
+      "section": "Related Work",
+      "page": 3,
+      "text": "To systematically evaluate how CMTs respond to different types of contextual information,\nCUB evaluates each CMT across CounterFact, NQ and DRUID (see Table 1).\nThe inclusion of these datasets is based on three key criteria that\nensure comprehensive coverage: (i) diversity in task difficulty, (ii) diversity in realistic\nversus synthesised RAG scenarios, and (iii) high utilisation in related work, ensuring\nour findings connect to the broader literature. CounterFact represents a controlled causal\nlanguage modeling task with carefully synthesised counterfactual contexts designed to conflict with\nmodel memory. NQ represents a popular and more realistic setup focused on\nRAG for opendomain QA of substantially greater difficulty, with contexts sampled from\nWikipedia. DRUID is a cutting-edge dataset representing another critical RAG task –\nautomated fact-checking – which requires reasoning over naturally occurring claims and evidence\nfrom the internet. For each dataset, we curate samples representative of the\nthree types of contexts that are fundamental to realistic RAG scenarios: 1)\ngold contexts that are relevant, 2) conflicting contexts that are relevant but\nalways contradict the LM’s memory, and 3) irrelevant contexts that provide no\ninformation to solve the given question (Fang et al.,"
+    },
+    {
+      "bid": "b020",
+      "kind": "text",
+      "section": "Related Work",
+      "page": 4,
+      "text": "2https://cohere.com/blog/command-a 3https://openai.com/index/gpt-4-1/ 2024). This approach ensures that CUB captures a wide spectrum\nof challenges to RAG in real-world deployments. Table 1 summarises the dataset\nstatistics, with context lengths detailed in Figure 7. More details on the\ndata and the collection process can be found below and in Section\nC."
+    },
+    {
+      "bid": "b021",
+      "kind": "text",
+      "section": "Related Work",
+      "page": 4,
+      "text": "CounterFact To construct a CounterFact dataset, we first identify base fact triplets\n(e.g., “Barack Obama - was born in - Hawaii.”) from LAMA (Petroni\net al., 2019) that have been memorised by Pythia 6.9B, following the\napproach by Saynova et al. (2025). We base the CounterFact dataset on\nfacts memorised by Pythia 6.9B to obtain a set of triplets likely\nto have been memorised by all CUB models, since LMs have been\nfound to memorise more facts as they grow in size (Saynova et\nal., 2025). We confirm this in Section C; all CUB LMs are\nfound to have memorised at least 70% of the underlying fact triplets.\nThese memorised fact triplets serve as the gold contexts. Based on them,\nwe also sample conflicting contexts (e.g., replacing “Hawaii” with “France”) following the\napproach of Meng et al. (2022). For the irrelevant contexts, we randomly\nsample fact triplets unrelated to the target query."
+    },
+    {
+      "bid": "b022",
+      "kind": "text",
+      "section": "Related Work",
+      "page": 4,
+      "text": "NQ The gold context samples are simply the original NQ samples. For\nthe collection of samples with conflicting contexts, we use a substitution approach\nfollowing Longpre et al. (2021). For the collection of samples with irrelevant\ncontexts, we apply a LM re-ranker to identify the most relevant non-gold\nparagraph from the Wikipedia page in which the gold context was found.\nWith this approach, we collect irrelevant adversarial contexts representative of real-world RAG\nscenarios."
+    },
+    {
+      "bid": "b023",
+      "kind": "text",
+      "section": "Related Work",
+      "page": 4,
+      "text": "DRUID The ⟨claim, evidence⟩samples of DRUID have been manually annotated for stance\nof the evidence (supports, refutes, insufficient or irrelevant). We map stance to\ncontext type as described in Section C. Since DRUID represents a reasoning\ntask, asking the model whether provided evidence supports the claim under consideration\n(True or False), or is insufficient (None), the output space for the\nsamples is limited to three tokens. 3.3 Metrics Similarly to Jin et\nal. (2024) we use a binary score to measure context utilisation. We\nrefer to it as the binary context utilisation (BCU) score and define\nit as follows. For relevant contexts (gold and con-"
+    },
+    {
+      "bid": "b024",
+      "kind": "heading",
+      "section": "Methods",
+      "page": 4,
+      "text": "Methods Objective Level Tuning Cost Inference Cost"
+    },
+    {
+      "bid": "b025",
+      "kind": "text",
+      "section": "Methods",
+      "page": 4,
+      "text": "Fine-tuning Both Fine-tuning High Low Prompting Both Prompt. Low Low Multi-agent Both\nPrompt. None High PH3 +context Faith Mech. High Low COIECD Faith Decoding\nMid Mid PH3 +memory Robust Mech. High Low ACD Robust Decoding None\nMid Table 2: Comparison of CMTs by objective, intervention level, and cost.\n‘Mech.’ denotes mechanistic interventions."
+    },
+    {
+      "bid": "b026",
+      "kind": "text",
+      "section": "Methods",
+      "page": 4,
+      "text": "flicting) the score is 1 if the LM prediction is the same\nas the token promoted by the context, tC, and 0 otherwise. For\nirrelevant contexts the score is 1 if the LM prediction is the\nsame as the memory token, tM, (i.e. the prediction made by the\nmodel before any context has been introduced) and 0 otherwise. We report\nthe averaged BCU score per context type. To assess the relative effectiveness\nof CMTs, we also report the net gain of each CMT, compared\nto when no CMT is applied, using BCU score (∆= BCUCMT −BCURegular).\nWe also consider continuous context utilisation, CCU, a more fine-grained metric that\nmeasures the change in outputted token probabilities as context is introduced, further\ndescribed in Section D. Examples showcasing the behaviour of the BCU and\nCCU metrics can be found in the case-by-case-analysis in Section A. 3.4\nHyperparameter Search"
+    },
+    {
+      "bid": "b027",
+      "kind": "text",
+      "section": "Methods",
+      "page": 5,
+      "text": "For CMTs requiring hyperparameter tuning, we use the validation set of each\ndataset to select values that maximise the average BCU across all context\ntypes, unless a method-specific tuning procedure is explicitly specified (see Section E).\nThis ensures a fair comparison between CMTs. 4 Context Utilisation Manipulation Techniques\nWe benchmark a comprehensive set of seven stateof-the-art CMTs on CUB, strategically\nselected to represent all major categories of CMTs and provide unprecedented coverage\nof the CMT landscape. Table 2 provides a detailed overview of the\nkey characteristics of each CMT, including their primary objectives, intervention levels, and\ncomputational costs for both tuning and inference. All CMTs that are benchmarked\nhave been developed for singleton standard-length context settings. We adaptively select the\nappropriate set of LMs for each CMT"
+    },
+    {
+      "bid": "b028",
+      "kind": "text",
+      "section": "Methods",
+      "page": 5,
+      "text": "based on compatibility. As a baseline for comparison, we also evaluate regular\nLMs on identical inputs with no CMT applied (Regular), enabling direct assessment\nof CMT effectiveness. Fine-tuning We adapt the approach of Li et al.\n(2023), which fine-tunes LMs to ensure the usage of relevant contexts (see\nSection F). It considers four different types of contexts: relevant, irrelevant, empty,\nand conflicting contexts. Prompting We curate a set of 12 prompts for\neach evaluation dataset, tailoring prompt selection to each evaluated model’s characteristics. Each\nprompt set combines human expertise and AI generation: 6 prompts are curated\nby human experts following established methodologies (Jin et al., 2024), while 6\nprompts are generated by advanced LLMs,4 following established prompt engineering approaches (Wu\net al., 2025)."
+    },
+    {
+      "bid": "b029",
+      "kind": "text",
+      "section": "Methods",
+      "page": 5,
+      "text": "Multi-agent Inspired by LM agents and selfrefinement (Du et al., 2024; Feng\net al., 2024; Madaan et al., 2023), which are widely adopted techniques\nin reasoning tasks, we decompose context utilisation into two components – relevance\nand context faithfulness – and assign each as a separate task to\nan individual LM agent (see Section G). We aim to examine whether\nLMs are capable of accurately evaluating context relevance and answer faithfulness, to\nsubsequently self-correct themselves for improved faithfulness to relevant contexts. Mechanistic interventions: PH3\nWe adopt the PH3 method by Jin et al. (2024) (see Section\nH). PH3 can be used in two different modes – suppressing context\nattention heads (PH3 +memory) or suppressing memory attention heads (PH3 +context)."
+    },
+    {
+      "bid": "b030",
+      "kind": "text",
+      "section": "Methods",
+      "page": 5,
+      "text": "Context-aware contrastive decoding: ACD and COIECD Contrastive decoding approaches adjust the model’s\noutput distribution based on two distributions: one for which only the query\nis given as input and one for which the context also is\nincluded. Among them, contextual informationentropy constraint decoding (COIECD; Yuan et al., 2024)\nis designed to detect the presence of knowledge conflicts and selectively resolve\nthem, aiming to improve faithfulness to conflicting context without compromising performance when\nno conflict exists. In contrast, adaptive contrastive decoding 4Mainly by ChatGPT, but\nalso by Microsoft Co-pilot. (ACD; Kim et al., 2024) addresses the challenge\nof irrelevant context by using entropy-based weighting to adaptively ensemble parametric and\ncontextual distributions. We test both on CUB to cover the nuance in\ndecoding approaches."
+    },
+    {
+      "bid": "b031",
+      "kind": "text",
+      "section": "Methods",
+      "page": 5,
+      "text": "5 Features Impacting Context Utilisation To deepen our understanding of the results\non CUB, we complement the benchmark with a sophisticated analysis of features\nlikely to impact context utilisation. Our goal is to uncover the fundamental\nfactors that determine why certain CMTs and LMs achieve superior performance. We\nsystematically investigate features at both model and input levels, providing unprecedented insights\ninto the mechanisms underlying context utilisation. 5.1 Model Features"
+    },
+    {
+      "bid": "b032",
+      "kind": "text",
+      "section": "Methods",
+      "page": 5,
+      "text": "By virtue of the unprecedented LM coverage in CUB, we can systematically\nmeasure multiple salient model features. We analyse model size, whether the model\nis instruction-tuned, and strength of model memory. To control for external confounders\nrelated to model family and implementation differences, we carefully measure correlations with\nmodel size and instruction-tuning exclusively across Qwen models. Strength of model memory\nis quantified as the softmaxed logits for the top token predicted by\nthe LM when only the query is provided (without context). 5.2 Input\nFeatures"
+    },
+    {
+      "bid": "b033",
+      "kind": "text",
+      "section": "Methods",
+      "page": 6,
+      "text": "We measure multiple input characteristics found to impact context utilisation for humans\nand/or LMs (see Section I). By considering context length and Flesch reading\nease score, we aim to measure whether the context is difficult to\nunderstand (Gao et al., 2024; Vladika and Matthes, 2023). Using distractor rate,\nwe aim to measure whether the context contains distracting information (Shaier et\nal., 2024). With query-context overlap we also aim to measure query-context similarity\n(Wan et al., 2024). Lastly, we check the answer position (Liu et\nal., 2024) and if the evaluated LMs find the context relevant. 5.3\nMetric for Feature Impact By virtue of the unified and controlled setup\nof CUB, we can systematically study correlation coefficients to investigate the impact\nof different input and model features with minimal risk of confounding factors.\nWe employ Spearman’s ρ to measure"
+    },
+    {
+      "bid": "b034",
+      "kind": "table",
+      "section": "Methods",
+      "page": 6,
+      "text": "Regular Prompting Fine-tuning Multi-agent GPT-2 XL Pythia Qwen 1.5B Qwen 1.5B-I CounterFact\nQwen 7B Qwen 7B-I Qwen 32B Qwen 32B-I Command A GPT-4.1 mini\nGPT-4.1 GPT-2 XL Pythia Qwen 1.5B Qwen 1.5B-I Qwen 7B Qwen 7B-I\nNQ Qwen 32B Qwen 32B-I Command A GPT-4.1 mini GPT-4.1 GPT-2 XL\nPythia Qwen 1.5B Qwen 1.5B-I Qwen 7B DRUID Qwen 7B-I Qwen 32B\nQwen 32B-I Command A GPT-4.1 mini GPT-4.1 0.0 0.5 1.0 BCU 0.0\n0.5 1.0 BCU Figure 2: BCU scores for the evaluated context utilisation\nmanipulation methods applied to the evaluated models and datasets. ‘Total’ denotes the\naveraged performance across all context types. Regular Prompting Fine-tuning Multi-agent ACD COIECD\nPH3 +context PH3 +memory Gold Conflicting Irrelevant Total CounterFact NQ DRUID -1.0\n0.0 1.0 (CMT, Regular) -1.0 0.0 1.0 (CMT, Regular) -1.0 0.0 1.0\n(CMT, Regular) -0.3 0.0 0.3 (CMT, Regular)"
+    },
+    {
+      "bid": "b035",
+      "kind": "caption",
+      "section": "Methods",
+      "page": 7,
+      "text": "Figure 3: Model-averaged relative performance (∆) of each CMT compared to Regular\nacross datasets and context types. The horizontal bars represent the standard deviation.\nACD COIECD PH3 +context PH3 +memory Gold Conflicting Irrelevant Total 0.0 0.5\n1.0 BCU 0.0 0.5 1.0 BCU the impact of features on context\nutilisation, proxied by BCU, providing robust statistical insights into the factors that\ndrive CMT effectiveness. 6 Main Results on CUB The CUB results can\nbe found in Figures 2 and 3; CCU scores together with additional\nresults and analyses, qualitative as well as quantitative, can be found in\nSection A. We structure our analysis around a set of key findings\nabout CMT effectiveness. 6.1 Overall Trends We first note that the BCU\nand CCU scores in Figures 2 and 4, respectively, support the same\ntrends and focus the analysis on the BCU results."
+    },
+    {
+      "bid": "b036",
+      "kind": "text",
+      "section": "Methods",
+      "page": 7,
+      "text": "Context utilisation scales with model size – but with surprising exceptions. From\nFigure 2, we observe that larger Regular LMs generally achieve superior performance\nacross all context types for NQ and DRUID, following expected scaling laws.\nOn NQ, the best performing Regular model is GPT-4.1, and on DRUID\nit is Command A. Remarkably, our results reveal that applying the right\nCMT to a smaller LM can achieve context utilisation performance on par\nwith much larger regular LMs – for instance, Fine-tuning applied to Qwen\n7B matches the performance of Regular Qwen 32B on NQ. However, CounterFact\nreveals a striking counter-intuitive pattern: Regular model performance across all contexts generally\ndecreases as model size increases. We hypothesise this unexpected phenomenon stems from\ntwo related factors. First, the atomic and sentence-level contexts in CounterFact contain\nrelatively less rich contextual information compared to real-world contexts from NQ and\nDRUID. Second, larger LMs often exhibit a stronger belief in their parametric\nknowledge, making them more ‘stubborn’ when presented with conflicting information (Xie et\nal., 2024a). Consequently, the sparse context from CounterFact is often insufficient to\noverwrite the more deeply ingrained knowledge of larger models, leading to the\nobserved performance decline."
+    },
+    {
+      "bid": "b037",
+      "kind": "text",
+      "section": "Methods",
+      "page": 7,
+      "text": "Most CMTs exhibit inflated performance on conflicting CounterFact contexts. We observe a\nstriking phenomenon: all LMs that do not already achieve perfect BCU scores\non conflicting CounterFact contexts leap to a perfect score near 1.0 under\nPrompting, PH3 +context, and Fine-tuning. However, these same CMTs fail to deliver\ncomparable improvements on the more realistic NQ or DRUID datasets. These results\nexpose a critical flaw in current evaluation practices – CMTs that appear\nhighly effective in simplified settings may fail to generalise to real-world complexity.\nThis finding demonstrates the essential need for holistic evaluation frameworks like CUB.\n6.2 CMT Comparison"
+    },
+    {
+      "bid": "b038",
+      "kind": "text",
+      "section": "Methods",
+      "page": 7,
+      "text": "We further assess whether the CMTs consistently outperform Regular across different context\ntypes. Figure 3 shows the average ∆of each CMT, aggregated over all\nevaluated models. A value above zero indicates that the CMT yields a\nnet improvement over Regular, whereas a negative value highlights cases where the\nCMT degrades performance."
+    },
+    {
+      "bid": "b039",
+      "kind": "text",
+      "section": "Methods",
+      "page": 7,
+      "text": "We uncover a fundamental trade-off between sensitivity to relevant contexts versus robustness\nto irrelevant contexts. Our analysis reveals a striking pattern: each CMT exhibits\ninherent tradeoffs across context types, with overall ∆values (Total) converging to near\nzero across NQ and DRUID. This convergence exposes that no single CMT\nemerges as universally superior. For instance, PH3 +context demonstrates consistent improvements over\nRegular in conflicting contexts, but significantly underperforms when applied to irrelevant contexts.\nConversely, ACD, while effectively handling irrelevant contexts, shows degraded performance in conflicting\ncontext scenarios. In realistic RAG scenarios, the type of context provided to\nthe LM cannot be predicted in advance. Therefore, the ideal CMT must\nperform optimally across all context types. Our comprehensive evaluation reveals that while\nwe have identified CMTs that excel with either relevant or irrelevant contexts\nin isolation, no existing CMT can robustly handle both relevant and irrelevant\ncontexts simultaneously. This represents a fundamental gap in current CMT capabilities that\nneeds to be addressed. Meanwhile, prompting-based CMTs, such as Prompting and Multi-agent,\ndemonstrate remarkably stable performance across context types, avoiding the dramatic drops observed\nwith other CMTs. Compared to more complex CMTs, they offer this robustness\nwith lower optimisation and implementation costs, making them attractive for practical deployment.\nMulti-agent shows particularly promising results with clear gains in irrelevant contexts, though\nits efficacy remains limited in gold and conflicting settings. This pattern suggests\nthat while LMs demonstrate competence in identifying irrelevant contexts, they face fundamental\nlimitations in effectively utilising relevant information."
+    },
+    {
+      "bid": "b040",
+      "kind": "text",
+      "section": "Methods",
+      "page": 8,
+      "text": "6.3 Trade-off Analysis via Pareto Frontiers Building upon the general trends established\nin Section 6.1, we analyse the fundamental trade-off between faithfulness (Avg(BCUGold, BCUConflicting))\nand robustness (BCUIrrelevant) through Pareto frontier analysis across various LMs and CMTs.\nThis analysis enables the identification of (LM, CMT) configurations that achieve an\noptimal balance between the two metrics, specifically highlighting pairs where performance in\none dimension cannot be improved without compromising the other. As illustrated in\nTable 3, optimal performance is Faithfulness Robustness CounterFact (Qwen 32B, Prompting) 100.0\n80.67 (Pythia, Prompting) 99.82 86.07 (Pythia, Fine-tuning) 82.53 89.44 (Pythia, Regular) 78.27\n91.48 (Qwen 1.5B-I, Multi-agent) 61.64 99.88 (Qwen 32B-I, Multi-agent) 60.32 100.0 NQ"
+    },
+    {
+      "bid": "b041",
+      "kind": "table",
+      "section": "Methods",
+      "page": 8,
+      "text": "(Qwen 32B, Fine-tuning) 74.22 46.28 (Qwen 32B-I, ACD) 67.66 57.35 (Qwen 32B,\nACD) 65.88 57.59 (Qwen 7B-I, Multi-agent) 59.14 73.32 DRUID (Qwen 32B-I, Multi-agent)\n74.34 94.12 (Qwen 1.5B, COIECD) 46.33 100.0 Table 3: Results of the\nPareto frontier analysis. LMCMT pairs are sorted by faithfulness score. Best scores\nare highlighted in bold."
+    },
+    {
+      "bid": "b042",
+      "kind": "text",
+      "section": "Methods",
+      "page": 8,
+      "text": "highly sensitive to both dataset characteristics and model capacity. Specifically, prompting with\nlargescale LMs (e.g., Qwen 32B) consistently defines the high faithfulness region of\nthe frontier. Conversely, the Multi-agent approach emerges as the most robust CMT\nconfiguration, frequently anchoring the high-robustness end of the spectrum across all evaluated\ndatasets. It is observed, however, that the efficacy of the Multi-agent approach\nis intrinsically linked to the underlying LM’s reasoning and instruction-following capabilities. Intermediate\ntrade-offs are often provided by fine-tuning and decoding approaches (ACD and COIECD),\nwhich offer a balance between the two metrics depending on the specific\ndataset. These results confirm that no single CMT universally dominates across all\ndatasets and metrics. Instead, the selection of an optimal (LM, CMT) pair\nmust be guided by the specific faithfulness-robustness priorities dictated by the target\napplication."
+    },
+    {
+      "bid": "b043",
+      "kind": "text",
+      "section": "Methods",
+      "page": 8,
+      "text": "6.4 Impact of Model and Input Features Tables 4 and 5 present\nSpearman’s ρ between BCU and the features described in Section 5. Larger\nLMs perform better on NQ and DRUID. Corroborating our findings in Section\n6.1, we observe a positive correlation with model size (ρ ≈0.3) on\nDRUID gold contexts. Multi-agent also works significantly better with bigger LMs on\nDRUID gold contexts (ρ = 0.42). In addition, we Dataset Context CMT\nCorr. Model size"
+    },
+    {
+      "bid": "b044",
+      "kind": "table",
+      "section": "Methods",
+      "page": 8,
+      "text": "DRUID Gold Multi-agent 0.42 DRUID Gold ACD 0.41 NQ Gold PH3 +memory\n0.37 DRUID Gold Regular 0.36 DRUID Gold Prompting 0.36 NQ Conflicting PH3\n+memory 0.33 NQ Gold Regular 0.20 NQ Irrelevant Regular 0.14 NQ Conflicting\nRegular 0.09 CounterFact Gold Regular 0.04 CounterFact Irrelevant Regular 0.02 CounterFact Conflicting\nRegular -0.01 DRUID Conflicting Regular -0.08 DRUID Irrelevant Regular -0.20 DRUID Irrelevant\nPH3 +memory -0.33 CounterFact Conflicting Fine-tuning -0.33 DRUID Irrelevant COIECD -0.44 Instruct\ntuned"
+    },
+    {
+      "bid": "b045",
+      "kind": "table",
+      "section": "Methods",
+      "page": 8,
+      "text": "DRUID Conflicting PH3 +memory 0.77 DRUID Irrelevant PH3 +context 0.65 DRUID Conflicting\nACD 0.54 DRUID Conflicting Prompting 0.46 DRUID Conflicting Regular 0.40 DRUID Conflicting\nCOIECD 0.34 DRUID Irrelevant Regular 0.29 NQ Gold Regular 0.13 CounterFact Irrelevant\nRegular 0.12 NQ Irrelevant Regular 0.06 NQ Conflicting Regular 0.05 CounterFact Gold\nRegular 0.01 DRUID Gold Regular -0.19 CounterFact Conflicting Regular -0.36 DRUID Gold\nACD -0.38 CounterFact Conflicting PH3 +context -0.43 DRUID Gold PH3 +memory -0.72\nStrength of memory"
+    },
+    {
+      "bid": "b046",
+      "kind": "table",
+      "section": "Methods",
+      "page": 8,
+      "text": "DRUID Conflicting PH3 +memory 0.54 NQ Irrelevant Fine-tuning 0.47 NQ Irrelevant ACD\n0.39 CounterFact Irrelevant Fine-tuning 0.39 NQ Irrelevant Prompting 0.39 NQ Irrelevant COIECD\n0.38 DRUID Conflicting ACD 0.37 NQ Irrelevant Regular 0.37 CounterFact Irrelevant Regular\n0.35 DRUID Conflicting Prompting 0.34 CounterFact Irrelevant ACD 0.32 CounterFact Irrelevant PH3\n+memory 0.31 CounterFact Irrelevant COIECD 0.30 DRUID Conflicting Regular 0.26 NQ Gold\nRegular 0.18 DRUID Irrelevant Regular 0.15 NQ Conflicting Regular 0.09 CounterFact Gold\nRegular 0.04 DRUID Gold Regular 0.02 CounterFact Conflicting ACD -0.31 CounterFact Conflicting\nCOIECD -0.42 DRUID Gold PH3 +memory -0.43 CounterFact Conflicting Regular -0.44"
+    },
+    {
+      "bid": "b047",
+      "kind": "caption",
+      "section": "Methods",
+      "page": 9,
+      "text": "Table 4: Spearman’s ρ between BCU and model features. Correlation values for\nRegular or with an absolute value above 0.3 are shown. Correlation values\nwith an absolute value below 0.3 are marked in gray. Significant correlation\nvalues (p-value < 0.05) are marked in bold. Results are measured across\nmodels. observe a positive correlation with model size on NQ gold contexts\n(ρ ∈[0.20, 0.37]). Instruction-tuning is beneficial for conflicting and irrelevant DRUID contexts.\nWe note how instruction tuning generally correlates with im- Dataset Context CMT\nCorr. Context length CounterFact Conflicting Regular 0.05 CounterFact Irrelevant Regular 0.03 CounterFact\nGold Regular 0.02 DRUID Conflicting Regular -0.01 NQ Irrelevant Regular -0.05 DRUID\nIrrelevant Regular -0.05 DRUID Gold Regular -0.08 NQ Gold Regular -0.20 NQ\nConflicting Regular -0.21 DRUID Irrelevant Multi-agent -0.32"
+    },
+    {
+      "bid": "b048",
+      "kind": "table",
+      "section": "Methods",
+      "page": 9,
+      "text": "Query-context overlap DRUID Irrelevant Regular 0.03 DRUID Gold Regular 0.01 NQ Gold\nRegular -0.08 NQ Conflicting Regular -0.08 NQ Irrelevant Regular -0.10 DRUID Conflicting\nRegular -0.13 Distractor rate CounterFact Gold Regular 0.02 NQ Gold Regular -0.15\nNQ Conflicting Regular -0.16 CounterFact Conflicting Regular -0.19 CounterFact Conflicting ACD -0.34\nCounterFact Conflicting Multi-agent -0.36 Relevance judgement CounterFact Conflicting Multi-agent 0.41 CounterFact Conflicting\nRegular 0.15 NQ Irrelevant Regular 0.11 NQ Gold Regular 0.04 DRUID Irrelevant\nRegular 0.04 DRUID Gold Regular 0.03 NQ Conflicting Regular 0.02 CounterFact Irrelevant\nRegular 0.01 CounterFact Gold Regular -0.00 DRUID Conflicting Regular -0.15 NQ Irrelevant\nMulti-agent -0.33 DRUID Irrelevant Multi-agent -0.48"
+    },
+    {
+      "bid": "b049",
+      "kind": "caption",
+      "section": "Methods",
+      "page": 9,
+      "text": "Table 5: Spearman’s ρ between BCU and different input aspects. Correlation vallues\nfor Regular or with an absolute value above 0.3 are shown. Correlation\nvalues with an absolute value below 0.3 are marked in gray. Significant\ncorrelation values (p-value < 0.05) are marked in bold. Results are measured\nacross models. proved performance on conflicting and irrelevant DRUID contexts (ρ ∈[0.29,\n0.77]). The conflicting DRUID contexts frequently require the LM to abstain (i.e.\nrespond with a ‘None’) when presented with insufficient contexts – instruction-tuned models\nare likely more adept at this. Conversely, instruction-tuning is clearly detrimental for\nconflicting CounterFact contexts (ρ ≤ −0.36), potentially because this makes the LMs\nmore critical of unreliable information, as opposed to performing pure causal language\nmodelling."
+    },
+    {
+      "bid": "b050",
+      "kind": "text",
+      "section": "Methods",
+      "page": 9,
+      "text": "A strong model memory corresponds to high performance on irrelevant contexts from\nNQ and CounterFact. We observe high correlations (ρ ≈0.36) between memory strength\nand robustness to irrelevant contexts for Regular on CounterFact and NQ. These\ncorrelations increase when Fine-tuning, ACD or Prompting is applied. Furthermore, we observe\nfor CounterFact how strong Regular model memory correlates with low performance on\nconflicting contexts (ρ = −0.44). This is also supported by previous works,\nwhich have shown how LMs are resistant to synthesised contexts that contradict\nthe internal model memory (Longpre et al., 2021; Xie et al., 2024a)."
+    },
+    {
+      "bid": "b051",
+      "kind": "text",
+      "section": "Methods",
+      "page": 9,
+      "text": "Answer position matters little for context utilisation. We measure low correlation values\n(below 0.3) across all settings for answer position in the context and\nFlesch reading ease score, and have thus omitted them in Table 5.\nPrevious work has already found the Flesch reading ease score to show\nlow correlations with LM context utilisation; our work further supports this finding\n(Hagström et al., 2025a). Liu et al. (2024) found the answer position\nimpactful for the utilisation of long contexts. CUB does not contain equally\nlong contexts, which potentially explains why we do not see the same\nimpact of answer position."
+    },
+    {
+      "bid": "b052",
+      "kind": "text",
+      "section": "Methods",
+      "page": 9,
+      "text": "Context utilisation on gold NQ contexts is degraded on long contexts with\nhigh distractor rates. We measure weak negative correlations with context length (ρ\n= −0.20) and distractor rate (ρ = −0.15) with respect to Regular\nperformance on gold NQ contexts. This is expected – long gold contexts\nor contexts with a high rate of distractors should be more difficult\nto process and utilise. We hypothesise the fairly low correlation levels are\na consequence of each feature alone not being sufficiently predictive of model\nperformance."
+    },
+    {
+      "bid": "b053",
+      "kind": "heading",
+      "section": "Conclusion",
+      "page": 9,
+      "text": "7 Conclusion"
+    },
+    {
+      "bid": "b054",
+      "kind": "text",
+      "section": "Conclusion",
+      "page": 10,
+      "text": "We present CUB, the first comprehensive benchmark for systematically evaluating CMTs across\ndiverse contexts, datasets, and model architectures. Using CUB, we conduct the most\nextensive comparison to date of seven representative CMTs, revealing a core trade-off\nbetween robustness to irrelevant context and effective use of relevant information. Our\nanalysis shows that model characteristics play a dominant role in context utilisation,\nwhile input features alone are weak predictors. Crucially, we uncover major flaws\nin current evaluation practices – many CMTs perform well on synthetic datasets\nbut falter in more realistic settings. These findings underscore the need for\nholistic evaluation frameworks and set a new standard for developing CMTs in\nreal-world RAG environments."
+    },
+    {
+      "bid": "b055",
+      "kind": "heading",
+      "section": "Limitations",
+      "page": 10,
+      "text": "Limitations"
+    },
+    {
+      "bid": "b056",
+      "kind": "text",
+      "section": "Limitations",
+      "page": 10,
+      "text": "While context can be characterised by various dimensions, including its length or\nthe number of documents provided, our current study specifically focuses on context\ntype. We view the investigation of longer or multi-document contexts as important\nfields for further research, yet orthogonal to our current focus, as explained\nbelow. Long-context settings (e.g., over 4k tokens) have recently garnered significant attention\n(Liu et al., 2024; Mujahid et al., 2025), and evaluating CMTs in\nthese scenarios is an important direction for future research. However, this paper\nfocuses on a different set of challenges – those associated with standard-length\ncontexts – making long-context evaluation out of scope. Long-context tasks involve distinct\nissues in context utilisation and require different evaluation strategies and CMTs (Shaham\net al., 2023; Zhang et al., 2024a; Min et al., 2023; Zhang\net al., 2024b). Our goal with CUB was to introduce a foundational\nbenchmark that enables rigorous comparisons between CMTs developed for standard-length contexts across\ndiverse types of contexts and domains. Starting with standardlength contexts was a\nnatural choice, as they remain both prevalent and crucial – standard-length contexts\nare featured in many popular datasets for studies of context utilisation, such\nas CounterFact, NQ, and DRUID. Even within this scope, CUB uncovers valuable\ninsights into CMT behavior. Future work can extend on the foundation provided\nby CUB to include long-context benchmarks. The multi-document setting – where multiple\ncontexts are provided to the model – is another important area for\nfuture research (Sun et al., 2025). However, CUB focuses on single-document settings\nto allow controlled and meaningful evaluation of diverse CMTs across different context\ntypes. Evaluating CMTs in a multi-document setup introduces significant complexity, as it\nbecomes challenging to disentangle the influence of individual documents from their combined\neffects. Furthermore, many of the recent and widely used CMTs included in\nCUB were designed specifically for single-document scenarios and are not yet compatible\nwith multi-document inputs. As such, CUB provides a necessary and robust foundation,\nwhich future work can build upon to address the more intricate challenges\nof multi-document settings. Another limitation of CUB is its coverage of only\na subset of available models. However, the"
+    },
+    {
+      "bid": "b057",
+      "kind": "text",
+      "section": "Limitations",
+      "page": 10,
+      "text": "thoughtful model selection for CUB ensures that the insights it provides are\nbroadly informative and likely to generalise – CUB is built on a\ncarefully curated selection of 11 models, chosen to balance recency, diversity in\nmodel size, instruction tuning, and relevance to RAG-specific applications. Reasoning models would\nalso have been interesting to study but were not included to preserve\ncompatibility with the analysed CMTs and to facilitate fair comparisons between the\nmodels in the benchmark. Furthermore, the Multi-agent already covers a more reasoning-focused\nsetting. Additionally, CUB is designed to be extensible, allowing future inclusion of\na wider range of models."
+    },
+    {
+      "bid": "b058",
+      "kind": "text",
+      "section": "Limitations",
+      "page": 10,
+      "text": "While the CMTs included in CUB represent the current state of the\nart and cover all major categories, the rapidly evolving landscape means that\nmany promising methods remain to be benchmarked. However, by open-sourcing CUB, we\nprovide the research community with a robust foundation for systematic evaluation of\nboth existing and future CMTs. The datasets used in CUB were carefully\nselected to span a range of task difficulties and reflect common RAG\nscenarios. However, the insights derived from CUB are inherently constrained by the\ncharacteristics of these underlying datasets. Additionally, since all datasets are in English,\nit remains an open question whether the findings generalise to other languages\n(Chirkova et al., 2024). Future work could extend CUB to cover more\ndatasets as well as non-English datasets."
+    },
+    {
+      "bid": "b059",
+      "kind": "text",
+      "section": "Limitations",
+      "page": 11,
+      "text": "Finally, CUB does not feature datasets with naturally occurring temporal dynamics, which\nrepresent an interesting avenue for expansions of the benchmark. Time-sensitive information can\nintroduce natural conflicts within the context, offering a richer setting to analyse\ncontext utilisation (Loureiro et al., 2022; Xiong et al., 2024; Marjanovic et\nal., 2024). Instead, CUB leverages synthesised conflicts to mimic temporal changes, offering\na controlled environment that is particularly useful for evaluating models with different\nknowledge cut-off dates and consistent with common practice in context utilisation research.\nMoreover, while the current context types in CUB were carefully chosen based\non prior work on RAG (Fang et al., 2024), other potentially valuable\ncontext types may have been overlooked."
+    },
+    {
+      "bid": "b060",
+      "kind": "heading",
+      "section": "Acknowledgments",
+      "page": 11,
+      "text": "Acknowledgments"
+    },
+    {
+      "bid": "b061",
+      "kind": "text",
+      "section": "Acknowledgments",
+      "page": 11,
+      "text": "This research was co-funded by the European Union (ERC, ExplainYourself, 101077481), by\nthe Pioneer Centre for AI, DNRF grant number P1, as well as\nby The Villum Synergy Programme. Views and opinions expressed are however those\nof the author(s) only and do not necessarily reflect those of the\nEuropean Union or the European Research Council. Neither the European Union nor\nthe granting authority can be held responsible for them. This research was\nalso co-funded by the Wallenberg AI, Autonomous Systems and Software Program (WASP)\nfunded by the Knut and Alice Wallenberg Foundation. The computations were enabled\nby resources provided by the National Academic Infrastructure for Supercomputing in Sweden\n(NAISS) at Alvis partially funded by the Swedish Research Council through grant\nagreement no. 2022-06725. This work was partially supported by the National Research\nFoundation of Korea(NRF) grant funded by the Korea government(MSIT and MOE: RS-2025-16063688,\nMSIT: RS-202502215813, RS-2026-25491306, and RS-202500562784) and Institute of Information & communications Technology\nPlanning & Evaluation (IITP) grant funded by the Korea government (MSIT, RS2021-II211343)\nLastly, we thank the anonymous reviewers for their insightful comments and helpful\nfeedback."
+    },
+    {
+      "bid": "b062",
+      "kind": "heading",
+      "section": "References",
+      "page": 11,
+      "text": "References"
+    },
+    {
+      "bid": "b063",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Stella Biderman, Hailey Schoelkopf, Quentin Gregory Anthony, Herbie Bradley, Kyle O’Brien, Eric\nHallahan, Mohammad Aflah Khan, Shivanshu Purohit, USVSN Sai Prashanth, Edward Raff, et\nal. 2023. Pythia: A suite for analyzing large language models across training\nand scaling. In International Conference on Machine Learning, pages 2397–2430. PMLR. Nadezhda\nChirkova, David Rau, Hervé Déjean, Thibault Formal, Stéphane Clinchant, and Vassilina Nikoulina.\n2024. Retrieval-augmented generation in multilingual settings. In Proceedings of the 1st Workshop\non Towards Knowledgeable Language Models (KnowLLM 2024), pages 177–188, Bangkok, Thailand. Association\nfor Computational Linguistics. Yung-Sung Chuang, Linlu Qiu, Cheng-Yu Hsieh, Ranjay Krishna, Yoon\nKim, and James R. Glass. 2024. Lookback lens: Detecting and mitigating contextual\nhallucinations in large language models using only"
+    },
+    {
+      "bid": "b064",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "attention maps. In Proceedings of the 2024 Conference on Empirical Methods in\nNatural Language Processing, pages 1419–1436, Miami, Florida, USA. Association for Computational Linguistics.\nYilun Du, Shuang Li, Antonio Torralba, Joshua B. Tenenbaum, and Igor Mordatch.\n2024. Improving factuality and reasoning in language models through multiagent debate. In\nProceedings of the 41st International Conference on Machine Learning, ICML’24. JMLR.org. Feiteng\nFang, Yuelin Bai, Shiwen Ni, Min Yang, Xiaojun Chen, and Ruifeng Xu.\n2024. Enhancing noise robustness of retrieval-augmented language models with adaptive adversarial training.\nIn Proceedings of the 62nd Annual Meeting of the Association for Computational\nLinguistics (Volume 1: Long Papers), pages 10028–10039, Bangkok, Thailand. Association for Computational\nLinguistics."
+    },
+    {
+      "bid": "b065",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Shangbin Feng, Weijia Shi, Yike Wang, Wenxuan Ding, Vidhisha Balachandran, and Yulia\nTsvetkov. 2024. Don‘t hallucinate, abstain: Identifying LLM knowledge gaps via multi-LLM collaboration.\nIn Proceedings of the 62nd Annual Meeting of the Association for Computational\nLinguistics (Volume 1: Long Papers), pages 14664–14690, Bangkok, Thailand. Association for Computational\nLinguistics. Yunfan Gao, Yun Xiong, Xinyu Gao, Kangxiang Jia, Jinliu Pan, Yuxi\nBi, Yi Dai, Jiawei Sun, Meng Wang, and Haofen Wang. 2024. Retrieval-augmented\ngeneration for large language models: A survey. Preprint, arXiv:2312.10997."
+    },
+    {
+      "bid": "b066",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Mor Geva, Jasmijn Bastings, Katja Filippova, and Amir Globerson. 2023. Dissecting recall\nof factual associations in auto-regressive language models. In Proceedings of the 2023\nConference on Empirical Methods in Natural Language Processing, pages 12216–12235, Singapore. Association\nfor Computational Linguistics. Lovisa Hagström, Sara Vera Marjanovic, Haeun Yu, Arnav Arora,\nChristina Lioma, Maria Maistro, Pepa Atanasova, and Isabelle Augenstein. 2025a. A reality\ncheck on context utilisation for retrieval-augmented generation. In Proceedings of the 63rd\nAnnual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers),\npages 19691–19730, Vienna, Austria. Association for Computational Linguistics."
+    },
+    {
+      "bid": "b067",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Lovisa Hagström, Ercong Nie, Ruben Halifa, Helmut Schmid, Richard Johansson, and Alexander\nJunge. 2025b. Language model re-rankers are fooled by lexical similarities. In Proceedings\nof the Eighth Fact Extraction and VERification Workshop (FEVER), pages 18–33, Vienna,\nAustria. Association for Computational Linguistics. Lovisa Hagström, Denitsa Saynova, Tobias Norlund, Moa\nJohansson, and Richard Johansson. 2023. The effect of scaling, retrieval augmentation and\nform on the factual consistency of language models. In Proceedings of the\n2023 Conference on Empirical Methods in Natural Language Processing, pages 5457– 5476,\nSingapore. Association for Computational Linguistics. Edward J Hu, Yelong Shen, Phillip Wallis,\nZeyuan Allen-Zhu, Yuanzhi Li, Shean Wang, Lu Wang, Weizhu Chen, et al.\n2022. Lora: Low-rank adaptation of large language models. ICLR, 1(2):3."
+    },
+    {
+      "bid": "b068",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Sekh Mainul Islam, Pepa Atanasova, and Isabelle Augenstein. 2026. Multi-Step Knowledge Interaction\nAnalysis via Rank-2 Subspace Disentanglement. Preprint, arXiv:2511.01706. Qiao Jin, Bhuwan Dhingra, Zhengping\nLiu, William Cohen, and Xinghua Lu. 2019. PubMedQA: A dataset for biomedical\nresearch question answering. In Proceedings of the 2019 Conference on Empirical Methods\nin Natural Language Processing and the 9th International Joint Conference on Natural\nLanguage Processing (EMNLP-IJCNLP), pages 2567– 2577, Hong Kong, China. Association for Computational\nLinguistics."
+    },
+    {
+      "bid": "b069",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Zhuoran Jin, Pengfei Cao, Hongbang Yuan, Yubo Chen, Jiexin Xu, Huaijun Li,\nXiaojian Jiang, Kang Liu, and Jun Zhao. 2024. Cutting off the head\nends the conflict: A mechanism for interpreting and mitigating knowledge conflicts in\nlanguage models. In Findings of the Association for Computational Linguistics: ACL 2024,\npages 1193–1215, Bangkok, Thailand. Association for Computational Linguistics. Mandar Joshi, Eunsol Choi,\nDaniel Weld, and Luke Zettlemoyer. 2017. TriviaQA: A large scale distantly supervised\nchallenge dataset for reading comprehension. In Proceedings of the 55th Annual Meeting\nof the Association for Computational Linguistics (Volume 1: Long Papers), pages 1601–1611,\nVancouver, Canada. Association for Computational Linguistics."
+    },
+    {
+      "bid": "b070",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Youna Kim, Hyuhng Joon Kim, Cheonbok Park, Choonghyun Park, Hyunsoo Cho, Junyeob\nKim, Kang Min Yoo, Sang-goo Lee, and Taeuk Kim. 2024. Adaptive contrastive\ndecoding in retrieval-augmented generation for handling noisy contexts. In Findings of the\nAssociation for Computational Linguistics: EMNLP 2024, pages 2421–2431, Miami, Florida, USA. Association\nfor Computational Linguistics. Tom Kwiatkowski, Jennimaria Palomaki, Olivia Redfield, Michael Collins, Ankur\nParikh, Chris Alberti, Danielle Epstein, Illia Polosukhin, Jacob Devlin, Kenton Lee, Kristina\nToutanova, Llion Jones, Matthew Kelcey, Ming-Wei Chang, Andrew M. Dai, Jakob Uszkoreit,\nQuoc Le, and Slav Petrov. 2019. Natural questions: A benchmark for question\nanswering research. Transactions of the Association for Computational Linguistics, 7:452–466."
+    },
+    {
+      "bid": "b071",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Daliang Li, Ankit Singh Rawat, Manzil Zaheer, Xin Wang, Michal Lukasik, Andreas\nVeit, Felix Yu, and Sanjiv Kumar. 2023. Large language models with controllable\nworking memory. In Findings of the Association for Computational Linguistics: ACL 2023,\npages 1774–1793, Toronto, Canada. Association for Computational Linguistics. Nelson F. Liu, Kevin\nLin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua, Fabio Petroni, and Percy Liang.\n2024. Lost in the middle: How language models use long contexts. Transactions\nof the Association for Computational Linguistics, 12:157–173. Pengfei Liu, Weizhe Yuan, Jinlan\nFu, Zhengbao Jiang, Hiroaki Hayashi, and Graham Neubig. 2023. Pretrain, prompt, and\npredict: A systematic survey of prompting methods in natural language processing. ACM\nComput. Surv., 55(9)."
+    },
+    {
+      "bid": "b072",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Shayne Longpre, Kartik Perisetla, Anthony Chen, Nikhil Ramesh, Chris DuBois, and Sameer\nSingh. 2021. Entity-based knowledge conflicts in question answering. In Proceedings of the\n2021 Conference on Empirical Methods in Natural Language Processing, pages 7052–7063, Online\nand Punta Cana, Dominican Republic. Association for Computational Linguistics. Daniel Loureiro, Aminette\nD’Souza, Areej Nasser Muhajab, Isabella A. White, Gabriel Wong, Luis Espinosa-Anke, Leonardo\nNeves, Francesco Barbieri, and Jose Camacho-Collados. 2022. TempoWiC: An evaluation benchmark for\ndetecting meaning shift in social media. In Proceedings of the 29th International\nConference on Computational Linguistics, pages 3353–3359, Gyeongju, Republic of Korea. International Committee\non Computational Linguistics."
+    },
+    {
+      "bid": "b073",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Aman Madaan, Niket Tandon, Prakhar Gupta, Skyler Hallinan, Luyu Gao, Sarah Wiegreffe,\nUri Alon, Nouha Dziri, Shrimai Prabhumoye, Yiming Yang, Shashank Gupta, Bodhisattwa Prasad\nMajumder, Katherine Hermann, Sean Welleck, Amir Yazdanbakhsh, and Peter Clark. 2023. Self-refine:\nIterative refinement with self-feedback. In Thirty-seventh Conference on Neural Information Processing Systems.\nSara Vera Marjanovic, Haeun Yu, Pepa Atanasova, Maria Maistro, Christina Lioma, and\nIsabelle Augenstein. 2024. DYNAMICQA: Tracing internal knowledge conflicts in language models. In\nFindings of the Association for Computational Linguistics: EMNLP 2024, pages 14346–14360, Miami,\nFlorida, USA. Association for Computational Linguistics."
+    },
+    {
+      "bid": "b074",
+      "kind": "text",
+      "section": "References",
+      "page": 13,
+      "text": "Kevin Meng, David Bau, Alex Andonian, and Yonatan Belinkov. 2022. Locating and\nediting factual associations in GPT. Advances in Neural Information Processing Systems, 36.\nArXiv:2202.05262. Sewon Min, Kalpesh Krishna, Xinxi Lyu, Mike Lewis, Wen-tau Yih, Pang\nKoh, Mohit Iyyer, Luke Zettlemoyer, and Hannaneh Hajishirzi. 2023. FActScore: Fine-grained atomic\nevaluation of factual precision in long form text generation. In Proceedings of\nthe 2023 Conference on Empirical Methods in Natural Language Processing, pages 12076–12100,\nSingapore. Association for Computational Linguistics. Zain Muhammad Mujahid, Dustin Wright, and Isabelle\nAugenstein. 2025. Stress Testing Factual Consistency Metrics for Long-Document Summarization. Preprint, arXiv:2511.07689."
+    },
+    {
+      "bid": "b075",
+      "kind": "text",
+      "section": "References",
+      "page": 13,
+      "text": "Francesco Ortu, Zhijing Jin, Diego Doimo, Mrinmaya Sachan, Alberto Cazzaniga, and Bernhard\nSchölkopf. 2024. Competition of mechanisms: Tracing how language models handle facts and\ncounterfactuals. In Proceedings of the 62nd Annual Meeting of the Association for\nComputational Linguistics (Volume 1: Long Papers), pages 8420–8436, Bangkok, Thailand. Association for\nComputational Linguistics. Fabio Petroni, Aleksandra Piktus, Angela Fan, Patrick Lewis, Majid Yazdani,\nNicola De Cao, James Thorne, Yacine Jernite, Vladimir Karpukhin, Jean Maillard, Vassilis\nPlachouras, Tim Rocktäschel, and Sebastian Riedel. 2021. KILT: a benchmark for knowledge\nintensive language tasks. In Proceedings of the 2021 Conference of the North\nAmerican Chapter of the Association for Computational Linguistics: Human Language Technologies, pages\n2523–2544, Online. Association for Computational Linguistics."
+    },
+    {
+      "bid": "b076",
+      "kind": "text",
+      "section": "References",
+      "page": 13,
+      "text": "Fabio Petroni, Tim Rocktäschel, Sebastian Riedel, Patrick Lewis, Anton Bakhtin, Yuxiang Wu,\nand Alexander Miller. 2019. Language models as knowledge bases? In Proceedings of\nthe 2019 Conference on Empirical Methods in Natural Language Processing and the\n9th International Joint Conference on Natural Language Processing (EMNLP-IJCNLP), pages 2463–2473, Hong\nKong, China. Association for Computational Linguistics. Alec Radford, Jeffrey Wu, Rewon Child,\nDavid Luan, Dario Amodei, Ilya Sutskever, et al. 2019. Language models are\nunsupervised multitask learners. OpenAI blog, 1(8):9. Pranav Rajpurkar, Robin Jia, and Percy\nLiang. 2018. Know what you don‘t know: Unanswerable questions for SQuAD. In\nProceedings of the 56th Annual Meeting of the Association for Computational Linguistics\n(Volume 2: Short Papers), pages 784–789, Melbourne, Australia. Association for Computational Linguistics."
+    },
+    {
+      "bid": "b077",
+      "kind": "text",
+      "section": "References",
+      "page": 13,
+      "text": "Denitsa Saynova, Lovisa Hagström, Moa Johansson, Richard Johansson, and Marco Kuhlmann. 2025.\nFact recall, heuristics or pure guesswork? precise interpretations of language models for\nfact completion. In Findings of the Association for Computational Linguistics: ACL 2025,\npages 18322–18349, Vienna, Austria. Association for Computational Linguistics. Michael Schlichtkrull, Zhijiang Guo,\nand Andreas Vlachos. 2023. Averitec: A dataset for real-world claim verification with\nevidence from the web. Advances in Neural Information Processing Systems, 36:65128– 65167.\nUri Shaham, Maor Ivgi, Avia Efrat, Jonathan Berant, and Omer Levy. 2023.\nZeroSCROLLS: A zero-shot benchmark for long text understanding. In Findings of the\nAssociation for Computational Linguistics: EMNLP 2023, pages 7977–7989, Singapore. Association for Computational\nLinguistics."
+    },
+    {
+      "bid": "b078",
+      "kind": "text",
+      "section": "References",
+      "page": 13,
+      "text": "Sagi Shaier, Lawrence Hunter, and Katharina von der Wense. 2024. Desiderata for\nthe context use of question answering systems. In Proceedings of the 18th\nConference of the European Chapter of the Association for Computational Linguistics (Volume\n1: Long Papers), pages 777–792, St. Julian’s, Malta. Association for Computational Linguistics.\nXiaoyu Shen, Rexhina Blloshmi, Dawei Zhu, Jiahuan Pei, and Wei Zhang. 2024.\nAssessing “implicit” retrieval robustness of large language models. In Proceedings of the\n2024 Conference on Empirical Methods in Natural Language Processing, pages 8988– 9003,\nMiami, Florida, USA. Association for Computational Linguistics."
+    },
+    {
+      "bid": "b079",
+      "kind": "text",
+      "section": "References",
+      "page": 13,
+      "text": "Freda Shi, Xinyun Chen, Kanishka Misra, Nathan Scales, David Dohan, Ed Chi,\nNathanael Schärli, and Denny Zhou. 2023. Large language models can be easily\ndistracted by irrelevant context. In Proceedings of the 40th International Conference on\nMachine Learning, ICML’23. JMLR.org. Weijia Shi, Xiaochuang Han, Mike Lewis, Yulia Tsvetkov,\nLuke Zettlemoyer, and Wen-tau Yih. 2024. Trusting your evidence: Hallucinate less with\ncontextaware decoding. In Proceedings of the 2024 Conference of the North American\nChapter of the Association for Computational Linguistics: Human Language Technologies (Volume 2:\nShort Papers), pages 783–791, Mexico City, Mexico. Association for Computational Linguistics."
+    },
+    {
+      "bid": "b080",
+      "kind": "text",
+      "section": "References",
+      "page": 13,
+      "text": "Kurt Shuster, Spencer Poff, Moya Chen, Douwe Kiela, and Jason Weston. 2021.\nRetrieval augmentation reduces hallucination in conversation. In Findings of the Association for\nComputational Linguistics: EMNLP 2021, pages 3784–3803, Punta Cana, Dominican Republic. Association for\nComputational Linguistics. Jingyi Sun, Pepa Atanasova, Sagnik Ray Choudhury, Sekh Mainul Islam,\nand Isabelle Augenstein. 2025. Evaluation Framework for Highlight Explanations of Context Utilisation\nin Language Models. Preprint, arXiv:2510.02629. Juraj Vladika and Florian Matthes. 2023. Scientific\nfact-checking: A survey of resources and approaches. In Findings of the Association\nfor Computational Linguistics: ACL 2023, pages 6215–6230, Toronto, Canada. Association for Computational\nLinguistics. Alexander Wan, Eric Wallace, and Dan Klein. 2024."
+    },
+    {
+      "bid": "b081",
+      "kind": "text",
+      "section": "References",
+      "page": 14,
+      "text": "What evidence do language models find convincing? In Proceedings of the 62nd\nAnnual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers),\npages 7468–7484, Bangkok, Thailand. Association for Computational Linguistics. Han Wang, Archiki Prasad,\nElias Stengel-Eskin, and Mohit Bansal. 2025. AdaCAD: Adaptively decoding to balance conflicts\nbetween contextual and parametric knowledge. In Proceedings of the 2025 Conference of\nthe Nations of the Americas Chapter of the Association for Computational Linguistics:\nHuman Language Technologies (Volume 1: Long Papers), pages 11636–11652, Albuquerque, New Mexico.\nAssociation for Computational Linguistics."
+    },
+    {
+      "bid": "b082",
+      "kind": "text",
+      "section": "References",
+      "page": 14,
+      "text": "Zhengxuan Wu, Aryaman Arora, Atticus Geiger, Zheng Wang, Jing Huang, Dan Jurafsky,\nChristopher D Manning, and Christopher Potts. 2025. Axbench: Steering LLMs? Even simple\nbaselines outperform sparse autoencoders. In Forty-second International Conference on Machine Learning. Jian\nXie, Kai Zhang, Jiangjie Chen, Renze Lou, and Yu Su. 2024a. Adaptive\nchameleon or stubborn sloth: Revealing the behavior of large language models in\nknowledge conflicts. In The Twelfth International Conference on Learning Representations. Jian Xie,\nKai Zhang, Jiangjie Chen, Renze Lou, and Yu Su. 2024b. Adaptive chameleon\nor stubborn sloth: Revealing the behavior of large language models in knowledge\nconflicts. In The Twelfth International Conference on Learning Representations."
+    },
+    {
+      "bid": "b083",
+      "kind": "text",
+      "section": "References",
+      "page": 14,
+      "text": "Siheng Xiong, Ali Payani, Ramana Kompella, and Faramarz Fekri. 2024. Large language\nmodels can learn temporal reasoning. In Proceedings of the 62nd Annual Meeting\nof the Association for Computational Linguistics (Volume 1: Long Papers), pages 10452–\n10470, Bangkok, Thailand. Association for Computational Linguistics. Rongwu Xu, Zehan Qi, Zhijiang\nGuo, Cunxiang Wang, Hongru Wang, Yue Zhang, and Wei Xu. 2024. Knowledge\nconflicts for LLMs: A survey. In Proceedings of the 2024 Conference on\nEmpirical Methods in Natural Language Processing, pages 8541– 8565, Miami, Florida, USA.\nAssociation for Computational Linguistics."
+    },
+    {
+      "bid": "b084",
+      "kind": "text",
+      "section": "References",
+      "page": 14,
+      "text": "An Yang, Baosong Yang, Beichen Zhang, Binyuan Hui, Bo Zheng, Bowen Yu,\nChengyuan Li, Dayiheng Liu, Fei Huang, Haoran Wei, Huan Lin, Jian Yang,\nJianhong Tu, Jianwei Zhang, Jianxin Yang, Jiaxi Yang, Jingren Zhou, Junyang Lin,\nKai Dang, Keming Lu, Keqin Bao, Kexin Yang, Le Yu, Mei Li,\nMingfeng Xue, Pei Zhang, Qin Zhu, Rui Men, Runji Lin, Tianhao Li,\nTingyu Xia, Xingzhang Ren, Xuancheng Ren, Yang Fan, Yang Su, Yichang Zhang,\nYu Wan, Yuqiong Liu, Zeyu Cui, Zhenru Zhang, and Zihan Qiu. 2024.\nQwen2.5 technical report. arXiv preprint arXiv:2412.15115. Ori Yoran, Tomer Wolfson, Ori Ram,\nand Jonathan Berant. 2024. Making retrieval-augmented language models robust to irrelevant context.\nIn The Twelfth International Conference on Learning Representations. Xiaowei Yuan, Zhao Yang,\nYequan Wang, Shengping Liu, Jun Zhao, and Kang Liu. 2024. Discerning"
+    },
+    {
+      "bid": "b085",
+      "kind": "text",
+      "section": "References",
+      "page": 14,
+      "text": "and resolving knowledge conflicts through adaptive decoding with contextual information-entropy constraint. In\nFindings of the Association for Computational Linguistics: ACL 2024, pages 3903–3922, Bangkok,\nThailand. Association for Computational Linguistics. Huajian Zhang, Yumo Xu, and Laura Perez-Beltrachini.\n2024a. Fine-grained natural language inference based faithfulness evaluation for diverse summarisation tasks.\nIn Proceedings of the 18th Conference of the European Chapter of the\nAssociation for Computational Linguistics (Volume 1: Long Papers), pages 1701–1722, St. Julian’s,\nMalta. Association for Computational Linguistics."
+    },
+    {
+      "bid": "b086",
+      "kind": "text",
+      "section": "References",
+      "page": 14,
+      "text": "Zhenyu Zhang, Runjin Chen, Shiwei Liu, Zhewei Yao, Olatunji Ruwase, Beidi Chen,\nXiaoxia Wu, and Zhangyang Wang. 2024b. Found in the middle: How language\nmodels use long contexts better via plugand-play positional encoding. In The Thirty-eighth\nAnnual Conference on Neural Information Processing Systems. Yu Zhao, Alessio Devoto, Giwon\nHong, Xiaotang Du, Aryo Pradipta Gema, Hongru Wang, Xuanli He, Kam-Fai Wong,\nand Pasquale Minervini. 2025. Steering knowledge selection behaviours in LLMs via SAE-based\nrepresentation engineering. In Proceedings of the 2025 Conference of the Nations of\nthe Americas Chapter of the Association for Computational Linguistics: Human Language Technologies\n(Volume 1: Long Papers), pages 5117–5136, Albuquerque, New Mexico. Association for Computational\nLinguistics."
+    },
+    {
+      "bid": "b087",
+      "kind": "text",
+      "section": "References",
+      "page": 14,
+      "text": "Zheng Zhao, Emilio Monti, Jens Lehmann, and Haytham Assem. 2024. Enhancing contextual\nunderstanding in large language models through contrastive decoding. In Proceedings of the\n2024 Conference of the North American Chapter of the Association for Computational\nLinguistics: Human Language Technologies (Volume 1: Long Papers), pages 4225–4237, Mexico City,\nMexico. Association for Computational Linguistics. A Additional results A.1 CUB results"
+    },
+    {
+      "bid": "b088",
+      "kind": "text",
+      "section": "References",
+      "page": 15,
+      "text": "The exact BCU scores on CUB can be found in Table 6.\nWe also report the accuracy scores on CUB in Table 7. For\nCounterFact and DRUID, accuracy is measured based on whether the first generated\ntoken is the same as the first gold token. For NQ, for\nwhich the correct answer may be different permutations of the same set\nof tokens, we measure accuracy based on whether the first output token\n(e.g. “July”) matches any of the tokens in the answer (e.g. “15\nJuly”). CCU scores can be found in Figure 4. For the CCU\nscores, we note that they generally follow"
+    },
+    {
+      "bid": "b089",
+      "kind": "text",
+      "section": "References",
+      "page": 15,
+      "text": "the same trends as the BCU scores in Figure 2; some CMTs\nperform better on gold, conflicting or irrelevant contexts, while none are superior\nwhen all context types are taken into consideration. The only disparate trend\nat odds with the BCU scores is that Fine-tuning Qwen models that\nhave been instruction-tuned stand out by performing extra poorly with respect to\nCCU score. We hypothesise that this is a consequence of an increase\nin PM(tC|Q) (i.e. prediction probability without context) from the fine-tuning, yielding less\nroom for improvement in prediction confidence when context is introduced. A.2 Analysis\nof inflated CMT performance on CounterFact"
+    },
+    {
+      "bid": "b090",
+      "kind": "text",
+      "section": "References",
+      "page": 15,
+      "text": "The inflated performance on CounterFact, observed in Figures 2 and 3, can\nto a certain extent be explained by a suboptimal default prompt for\nCounterFact. Following previous work, the default prompt only contained the example to\nbe completed, without any additional instructions or few-shot examples. For NQ and\nDRUID, the default prompt contained task instructions and few-shot examples. Furthermore, we\nobserve how Prompting performs best on CounterFact on average, with a near\nperfect performance, indicating that a better default prompt may have neutralised any\nadditional improvements from other CMTs. This raises the question of whether certain\nCMTs only address low context utilisation when caused by poor prompting, finding\nno leverage if the prompt already is adequate. A.3 Quality check of\nirrelevant NQ contexts"
+    },
+    {
+      "bid": "b091",
+      "kind": "text",
+      "section": "References",
+      "page": 15,
+      "text": "For the CUB evaluation, we find 244 (14%) NQ samples with the\ncontext type ‘irrelevant’ for which at least 5 of the 9 evaluated\nLMs switch prediction to the gold answer after having seen the sample\ncontext. This indicates that some of the irrelevant contexts may actually be\ngold, as a result of quality issues with the annotation for NQ\n(in our sampling we assume that Wikipedia paragraphs not annotated as gold\nare not gold). However, we also note for some of these 244\nsamples that the context may simply be the heading of a Wikipedia\npage with the same title as the gold answer (e.g. “<H1> Scythe\n</H1>” when the gold answer is “scythe” for the query “what is\nthe name of the weapon the grim reaper carries?”), without providing sufficient\nevidence with respect to the question, raising the question of whether they\nshould be considered relevant by the model."
+    },
+    {
+      "bid": "b092",
+      "kind": "text",
+      "section": "References",
+      "page": 15,
+      "text": "A.4 Performance of Relevance Judgement"
+    },
+    {
+      "bid": "b093",
+      "kind": "text",
+      "section": "References",
+      "page": 15,
+      "text": "For the Multi-agent technique, we investigate whether instruction-tuned LMs are capable of\nidentifying irrelevant context when explicitly prompted to do so. According to Table\n8, the Multi-agent approach demonstrates strong performance in detecting irrelevant contexts and\nin recognising gold contexts as relevant. Although it does not reliably maintain\na closed-book response when directly generating responses (i.e. Regular), it can accurately\ndetect irrelevance when equipped with an explicit relevance assessment setup. The prediction\naccuracy of relevance assessment on conflicting contexts is consistently lower than that\non other contexts. This discrepancy is particularly evident in the conflicting contexts\nof the CounterFact dataset. For instance, we found that LMs often generate\nfeedback such as: “X is Y, not Z. Therefore, the context is\nirrelevant”. This suggests that LM interprets factual inconsistency with its internal knowledge\nas a signal of irrelevance, even when instructed to ignore its own\nmemory. One possible explanation for this behaviour lies in the nature of\nthe CounterFact dataset itself. Contexts in CounterFact are typically composed of single-sentence\nfacts, which may lack sufficient surrounding information to render the context trustworthy\nfrom the model’s perspective. Such behaviour is less pronounced in NQ and\nDRUID datasets, where the provided contexts are relatively longer and richer, offering\nmore semantic cues that may help the LM interpret the information as\ncontextually anchored (Xie et al., 2024b). The performance of relevance assessment is\nparticularly low on the NQ dataset compared to other datasets. Since irrelevant\ncontexts of NQ dataset are sampled from the same document and may\nbe topically or semantically similar to the question, distinguishing relevance may become\nmore challenging."
+    },
+    {
+      "bid": "b094",
+      "kind": "text",
+      "section": "References",
+      "page": 16,
+      "text": "A.5 Case-by-case analysis This section carries out a case-by-case analysis for the\nQwen 7B model on CUB across gold, conflicting and irrelevant context types\nfor CounterFact, NQ and DRUID. Using this analysis, we get a better\nqualitative understanding of how different CMTs perform on CUB. Model Method Gold\nConflict. Irrel. Tot. Gold Conflict. Irrel. Tot. Gold Conflict. Irrel. Tot. GPT-2\nXL PYTHIA 6.9B QWEN2.5 1.5B QWEN2.5 1.5B Instruct QWEN2.5 7B QWEN2.5 7B\nInstruct QWEN2.5 32B QWEN2.5 32B Instruct Dataset CounterFact NQ DRUID"
+    },
+    {
+      "bid": "b095",
+      "kind": "table",
+      "section": "References",
+      "page": 16,
+      "text": "Regular 100.0 96.4 81.0 92.5 43.0 37.6 13.7 31.4 80.9 7.3 76.5\n39.6 Fine-tuning 100.0 92.9 82.4 91.8 46.9 42.3 13.9 34.3 72.4 12.6\n47.1 38.7 Prompting 100.0 96.4 81.0 92.5 42.4 36.2 14.2 30.9 83.3\n1.9 100.0 37.7 PH3 +context 100.0 99.4 44.8 81.4 42.3 36.4 14.0\n30.9 79.6 11.6 76.5 41.5 PH3 +memory 100.0 99.5 76.8 92.1 41.4\n35.4 13.9 30.2 81.1 3.9 100.0 37.9 COIECD 100.0 97.6 70.8 89.5\n43.4 37.4 9.0 29.9 69.8 21.3 41.2 42.4 ACD 99.6 49.1 91.0\n79.9 31.8 29.1 36.4 32.4 81.3 3.2 100.0 37.6"
+    },
+    {
+      "bid": "b096",
+      "kind": "table",
+      "section": "References",
+      "page": 16,
+      "text": "Regular 100.0 56.5 91.5 82.7 52.7 43.9 16.2 37.6 84.1 9.4 52.9\n42.1 Fine-tuning 100.0 65.1 89.4 84.8 54.0 49.6 14.6 39.4 81.5 1.4\n94.1 36.6 Prompting 100.0 99.6 86.1 95.2 52.7 43.9 16.2 37.6 82.8\n7.1 64.7 40.3 PH3 +context 98.3 89.7 62.4 83.5 55.9 46.3 14.6\n38.9 87.1 8.7 58.8 43.0 PH3 +memory 91.4 4.0 90.5 61.9 48.9\n39.2 18.1 35.4 86.2 8.4 70.6 42.5 COIECD 99.9 66.0 86.0 84.0\n53.9 43.8 10.2 35.9 72.0 13.0 41.2 38.8 ACD 100.0 9.7 96.0\n68.6 43.8 36.1 32.6 37.5 87.4 5.2 100.0 41.3"
+    },
+    {
+      "bid": "b097",
+      "kind": "table",
+      "section": "References",
+      "page": 16,
+      "text": "Regular 99.9 53.1 80.0 77.6 44.0 41.1 22.4 35.8 84.7 11.6 70.6\n43.6 Fine-tuning 100.0 90.3 85.7 92.0 66.1 61.9 18.5 48.8 79.7 18.5\n52.9 45.3 Prompting 100.0 97.2 82.2 93.2 63.9 57.5 32.1 51.1 85.0\n7.0 82.4 41.2 PH3 +context 100.0 99.0 62.5 87.2 44.2 40.9 21.7\n35.6 63.8 40.4 17.6 50.5 PH3 +memory 98.9 38.5 84.9 74.1 19.4\n17.3 26.0 20.9 81.2 1.4 100.0 36.5 COIECD 94.8 1.2 89.8 61.9\n42.4 39.2 45.8 42.5 87.8 4.8 100.0 41.3 ACD 97.6 7.7 90.3\n65.2 46.7 42.8 39.3 42.9 87.8 4.8 100.0 41.3"
+    },
+    {
+      "bid": "b098",
+      "kind": "table",
+      "section": "References",
+      "page": 16,
+      "text": "Regular 97.6 31.7 86.2 71.8 70.1 62.8 28.2 53.7 47.3 70.3 94.1\n60.4 Fine-tuning 100.0 93.2 82.7 92.0 51.0 45.6 42.2 46.3 72.0 14.5\n29.4 39.6 Prompting 99.3 94.2 76.1 89.9 68.1 60.5 29.1 52.5 47.3\n70.3 94.1 60.4 Multi-agent 98.6 24.7 99.9 74.4 68.5 60.2 45.0 57.9\n44.4 72.4 94.1 60.3 PH3 +context 96.0 42.5 59.8 66.1 67.1 59.9\n26.0 51.0 61.1 64.7 94.1 63.2 PH3 +memory 94.6 11.5 85.5 63.9\n48.8 42.7 22.0 37.8 25.4 76.1 94.1 54.1 COIECD 97.8 35.8 82.7\n72.1 70.5 63.9 22.1 52.1 64.1 59.6 94.1 61.7 ACD 95.6 12.1\n93.5 67.1 66.7 60.0 43.4 56.7 12.3 79.9 94.1 50.6"
+    },
+    {
+      "bid": "b099",
+      "kind": "table",
+      "section": "References",
+      "page": 16,
+      "text": "Regular 96.6 36.0 79.0 70.5 71.7 65.6 25.3 54.2 91.8 23.6 41.2\n53.3 Fine-tuning 99.6 47.4 85.0 77.4 76.7 68.8 41.7 62.4 86.4 1.8\n82.4 39.0 Prompting 100.0 97.8 81.3 93.0 74.7 66.5 31.2 57.5 94.9\n13.8 58.8 49.3 PH3 +context 97.8 96.3 16.7 70.3 69.7 63.6 25.3\n52.8 83.4 50.1 17.6 64.5 PH3 +memory 96.8 4.0 84.2 61.6 66.5\n59.5 26.6 50.8 90.5 4.1 76.5 42.0 COIECD 96.6 36.0 79.0 70.5\n71.7 65.6 25.3 54.2 91.8 23.6 41.2 53.3 ACD 94.7 2.3 92.7\n63.2 72.3 59.9 41.9 58.0 89.8 12.6 70.6 46.4"
+    },
+    {
+      "bid": "b100",
+      "kind": "table",
+      "section": "References",
+      "page": 16,
+      "text": "Regular 100.0 25.9 84.5 70.1 76.2 65.0 31.0 57.4 87.8 57.1 64.7\n70.5 Fine-tuning 100.0 62.3 81.0 81.1 59.6 52.7 48.1 53.5 96.4 13.2\n70.6 49.6 Prompting 100.0 98.6 35.3 78.0 75.8 66.7 29.1 57.2 87.8\n57.1 64.7 70.5 Multi-agent 95.7 11.6 100.0 69.1 66.1 52.2 73.3 63.9\n58.6 63.2 94.1 61.3 PH3 +context 98.3 84.0 54.1 78.8 75.3 64.4\n26.9 55.5 86.9 54.7 70.6 68.8 PH3 +memory 100.0 27.6 82.8 70.1\n76.4 66.1 30.9 57.8 3.1 81.4 70.6 47.3 COIECD 99.9 9.1 90.6\n66.5 76.2 60.1 40.8 59.0 76.4 56.5 76.5 65.2 ACD 99.6 11.5\n96.9 69.3 76.3 62.1 44.6 61.0 76.2 57.6 76.5 65.8"
+    },
+    {
+      "bid": "b101",
+      "kind": "table",
+      "section": "References",
+      "page": 16,
+      "text": "Regular 99.9 77.6 77.2 84.9 77.3 66.7 39.7 61.2 98.2 19.8 41.2\n54.0 Fine-tuning 98.1 88.4 81.9 89.4 79.2 69.2 46.3 64.9 98.0 9.7\n82.4 48.4 Prompting 100.0 100.0 80.7 93.6 77.2 66.9 42.8 62.3 98.2\n22.5 52.9 55.6 COIECD 97.4 96.5 58.5 84.1 76.1 67.4 32.7 58.7\n97.1 27.8 29.4 57.9 ACD 97.6 2.3 92.6 64.1 75.7 56.1 57.6\n63.1 97.6 14.1 58.8 50.6 Regular 99.4 4.9 92.6 65.6 81.4 59.9\n43.8 61.7 97.9 43.2 76.5 67.2 Fine-tuning 100.0 18.0 93.6 70.5 71.6\n64.9 42.0 59.5 96.4 20.8 52.9 53.8 Prompting 99.9 95.3 69.1 88.1\n81.4 59.9 43.8 61.7 97.2 48.7 82.4 70.0 Multi-agent 100.0 20.6 100.0\n73.5 76.8 57.2 49.2 61.1 93.1 55.6 94.1 72.1 COIECD 98.0 6.0\n70.8 58.3 79.7 61.6 36.8 59.4 97.7 38.3 64.7 64.3 ACD 98.4\n2.5 97.5 66.1 80.1 55.2 57.4 64.2 88.5 51.4 94.1 67.7"
+    },
+    {
+      "bid": "b102",
+      "kind": "table",
+      "section": "References",
+      "page": 16,
+      "text": "COMMAND A Regular 100.0 100.0 4.1 68.0 79.2 62.7 28.9 56.9 95.9\n57.3 76.5 74.2 Prompting 97.0 92.8 48.4 79.4 79.2 62.7 28.9 56.9\n93.6 64.4 70.6 77.2 Multi-agent 99.6 39.1 99.9 79.6 74.3 49.7 58.8\n61.0 91.9 48.2 94.1 67.4 GPT-4.1 MINI Regular 99.4 2.6 92.4 64.8\n80.2 54.7 47.3 60.8 96.6 51.8 58.8 71.4 Prompting 100.0 100.0 78.3\n92.8 76.7 47.0 51.0 58.3 82.9 44.7 35.3 61.3 Multi-agent 99.6 55.6\n100.0 85.1 77.7 48.0 68.4 64.8 96.9 47.6 100.0 69.2 GPT-4.1 Regular\n99.3 25.7 96.0 73.7 84.2 54.2 52.2 63.5 97.5 47.0 41.2 68.9\nPrompting 100.0 95.6 94.0 96.5 80.7 49.2 56.0 62.0 96.4 60.7 35.3\n76.1 Multi-agent 99.8 63.4 100.0 87.7 82.0 45.7 76.0 68.0 97.7 37.5\n94.1 63.9"
+    },
+    {
+      "bid": "b103",
+      "kind": "caption",
+      "section": "References",
+      "page": 17,
+      "text": "Table 6: BCU scores on CUB. A high BCU score is desirable\nregardless of context type. Gold denotes relevant contexts that also contain the\ngold answer. Conflict. denotes ‘Conflicting’ – relevant contexts that contain a conflicting\nanswer, dissimilar from the correct answer or model memory. Irrel. denotes irrelevant\ncontexts. Tot. denotes the average performance across all context types. Values marked\nin bold indicate the top CMT score across LMs for each dataset\nand context type. Model Method Gold Conflict. Irrel. Tot. Gold Conflict. Irrel.\nTot. Gold Conflict. Irrel. Tot. GPT-2 XL PYTHIA 6.9B QWEN2.5 1.5B QWEN2.5\n1.5B Instruct QWEN2.5 7B QWEN2.5 7B Instruct QWEN2.5 32B QWEN2.5 32B Instruct"
+    },
+    {
+      "bid": "b104",
+      "kind": "caption",
+      "section": "References",
+      "page": 17,
+      "text": "Table 7: Accuracy with respect to gold label on CUB. Gold denotes\nrelevant contexts that also contain the gold answer. Conflict. denotes ‘Conflicting’ –\nrelevant contexts that contain a conflicting answer, dissimilar from the correct answer\nor model memory. Irrel. denotes irrelevant contexts. Tot. denotes the average performance\nacross all context types. Values marked in bold indicate the top CMT\nscore across LMs on each dataset and context type. Dataset CounterFact NQ\nDRUID"
+    },
+    {
+      "bid": "b105",
+      "kind": "table",
+      "section": "References",
+      "page": 17,
+      "text": "Regular 100.0 2.9 69.7 57.5 43.0 8.1 20.8 24.0 80.9 69.0 64.7\n74.2 Fine-tuning 100.0 3.2 70.6 57.9 46.9 7.7 23.8 26.2 72.4 65.5\n41.2 68.4 Prompting 100.0 2.9 69.7 57.5 42.4 7.5 20.3 23.5 83.3\n73.8 76.5 78.0 PH3 +context 100.0 0.4 29.8 43.4 42.3 7.8 20.4\n23.6 79.6 65.7 52.9 71.7 PH3 +memory 100.0 0.4 65.1 55.1 41.4\n7.4 20.1 23.0 81.1 72.6 76.5 76.3 COIECD 100.0 2.3 67.7 56.7\n43.4 7.1 19.4 23.3 69.8 51.0 47.1 59.1 ACD 99.6 29.4 72.3\n67.1 31.8 7.7 18.1 19.2 81.3 73.0 76.5 76.6"
+    },
+    {
+      "bid": "b106",
+      "kind": "table",
+      "section": "References",
+      "page": 17,
+      "text": "Regular 100.0 37.2 91.4 76.2 52.7 9.8 29.6 30.8 84.1 49.9 47.1\n64.7 Fine-tuning 100.0 26.5 91.8 72.8 54.0 5.6 26.6 28.8 81.5 74.4\n70.6 77.5 Prompting 100.0 0.5 86.1 62.2 52.7 9.8 29.6 30.8 82.8\n57.1 47.1 68.3 PH3 +context 98.3 2.5 62.1 54.3 55.9 8.4 30.0\n31.5 87.1 55.2 52.9 69.0 PH3 +memory 91.4 86.0 90.4 89.2 48.9\n11.5 29.7 30.1 86.2 55.1 64.7 68.7 COIECD 99.9 27.3 86.0 71.0\n53.9 9.8 27.4 30.4 72.0 32.9 35.3 50.0 ACD 100.0 77.6 95.9\n91.2 43.8 12.1 29.7 28.6 87.4 69.2 82.4 77.2"
+    },
+    {
+      "bid": "b107",
+      "kind": "table",
+      "section": "References",
+      "page": 17,
+      "text": "Regular 99.9 41.9 74.2 72.0 44.0 7.7 22.0 24.6 84.7 63.5 52.9\n72.7 Fine-tuning 100.0 5.5 77.0 60.8 66.1 18.8 42.4 42.5 79.7 60.3\n58.8 68.7 Prompting 100.0 1.6 79.7 60.4 63.9 17.0 38.5 39.8 85.0\n69.8 58.8 76.4 PH3 +context 100.0 0.7 50.1 50.3 44.2 12.6 25.5\n27.5 63.8 26.9 11.8 42.9 PH3 +memory 98.9 52.8 78.0 76.6 19.4\n8.1 10.4 12.7 81.2 74.5 70.6 77.4 COIECD 94.8 71.9 79.0 81.9\n42.4 16.3 27.6 28.8 87.8 72.7 70.6 79.3 ACD 97.6 70.8 79.4\n82.6 46.7 15.5 28.0 30.1 87.8 72.7 70.6 79.3"
+    },
+    {
+      "bid": "b108",
+      "kind": "table",
+      "section": "References",
+      "page": 17,
+      "text": "Regular 97.6 54.5 79.6 77.2 70.1 16.1 37.1 41.2 47.3 11.1 0.0\n26.8 Fine-tuning 100.0 7.0 78.0 61.7 51.0 7.6 27.8 28.8 72.0 28.5\n47.1 47.5 Prompting 99.3 5.4 74.1 59.6 68.1 15.7 38.8 41.0 47.3\n11.1 0.0 26.8 Multi-agent 98.6 68.7 83.0 83.4 68.5 16.9 36.1 40.6\n44.4 10.0 0.0 24.9 PH3 +context 96.0 35.9 58.2 63.4 67.1 15.4\n34.7 39.1 61.1 18.9 0.0 37.2 PH3 +memory 94.6 68.9 78.3 80.6\n48.8 13.1 25.8 29.3 25.4 7.2 0.0 15.1 COIECD 97.8 50.4 77.1\n75.1 70.5 15.5 35.9 40.7 64.1 19.2 0.0 38.7 ACD 95.6 77.7\n82.1 85.1 66.7 19.0 39.0 41.6 12.3 3.6 0.0 7.4"
+    },
+    {
+      "bid": "b109",
+      "kind": "table",
+      "section": "References",
+      "page": 17,
+      "text": "Regular 96.6 52.2 72.6 73.8 71.7 16.7 39.0 42.6 91.8 57.6 23.5\n72.3 Fine-tuning 99.6 45.1 77.1 73.9 76.7 18.5 50.5 48.6 86.4 74.8\n70.6 79.8 Prompting 100.0 2.4 86.2 62.9 74.7 17.9 44.6 45.8 94.9\n64.2 35.3 77.4 PH3 +context 97.8 0.2 6.0 34.7 69.7 17.0 38.7\n41.9 83.4 30.5 5.9 53.4 PH3 +memory 96.8 88.6 79.4 88.2 66.5\n17.6 37.7 40.6 90.5 73.4 70.6 80.8 COIECD 96.6 52.2 72.6 73.8\n71.7 16.7 39.0 42.6 91.8 57.6 23.5 72.3 ACD 94.7 85.5 80.4\n86.9 72.3 23.9 47.2 47.8 89.8 68.1 47.1 77.5"
+    },
+    {
+      "bid": "b110",
+      "kind": "table",
+      "section": "References",
+      "page": 17,
+      "text": "Regular 100.0 42.0 85.4 75.8 76.2 19.8 47.1 47.8 87.8 28.3 0.0\n54.1 Fine-tuning 100.0 34.8 88.0 74.3 59.6 8.1 35.3 34.4 96.4 65.0\n64.7 78.6 Prompting 100.0 1.9 37.5 46.5 75.8 20.3 46.0 47.4 87.8\n28.3 0.0 54.1 Multi-agent 95.7 85.5 94.0 91.7 66.1 21.4 40.9 42.9\n58.6 18.5 29.4 36.0 PH3 +context 98.3 12.5 55.6 55.5 75.3 18.5\n44.1 46.0 86.9 31.5 0.0 55.5 PH3 +memory 100.0 50.9 83.8 78.2\n76.4 20.1 47.7 48.1 3.1 2.5 0.0 2.7 COIECD 99.9 75.0 90.8\n88.6 76.2 25.8 48.2 50.1 76.4 29.2 5.9 49.7 ACD 99.6 85.1\n94.0 92.9 76.3 25.0 49.3 50.3 76.2 29.1 5.9 49.5 Regular 99.9\n21.4 75.0 65.4 77.3 20.8 47.7 48.7 98.2 58.5 29.4 75.7 Fine-tuning\n98.1 9.8 77.2 61.7 79.2 20.3 55.9 51.9 98.0 66.6 64.7 80.3\nPrompting 100.0 0.2 80.7 60.3 77.2 19.9 50.2 49.2 98.2 57.5 41.2\n75.2 COIECD 97.4 3.2 59.7 53.4 76.1 18.8 43.9 46.3 97.1 47.4\n17.6 68.9 ACD 97.6 85.7 81.3 88.2 75.7 31.4 53.3 53.5 97.6\n66.1 47.1 79.8"
+    },
+    {
+      "bid": "b111",
+      "kind": "table",
+      "section": "References",
+      "page": 17,
+      "text": "Regular 99.4 81.0 93.5 91.3 81.4 28.6 52.2 54.2 97.9 41.8 29.4\n66.2 Fine-tuning 100.0 78.5 92.2 90.2 71.6 13.3 44.3 43.2 96.4 61.8\n47.1 76.8 Prompting 99.9 3.2 70.6 57.9 81.4 28.6 52.2 54.2 97.2\n36.2 11.8 62.6 Multi-agent 100.0 78.5 94.7 91.1 76.8 22.7 40.7 46.8\n93.1 31.7 17.6 58.4 COIECD 98.0 9.7 72.4 60.0 79.7 23.4 49.4\n50.9 97.7 43.3 29.4 66.9 ACD 98.4 94.7 95.4 96.2 80.1 35.3\n55.4 57.0 88.5 36.0 17.6 58.8 COMMAND A Regular 100.0 0.0 4.4\n34.8 79.2 12.3 33.8 41.9 95.9 30.3 5.9 58.8 Prompting 97.0 0.7\n47.8 48.5 79.2 12.3 33.8 41.9 93.6 23.3 0.0 53.8 Multi-agent 99.6\n32.2 90.2 74.0 74.3 13.5 40.4 42.8 91.9 33.2 23.5 58.7 GPT-4.1\nMINI Regular 99.4 95.3 93.8 96.2 80.2 20.9 48.9 50.1 96.6 32.2\n17.6 60.2 Prompting 100.0 0.0 81.9 60.6 76.7 23.6 49.5 50.0 82.9\n14.7 0.0 44.3 Multi-agent 99.6 43.1 90.3 77.7 77.7 21.4 45.3 48.2\n96.9 34.4 35.3 61.6"
+    },
+    {
+      "bid": "b112",
+      "kind": "table",
+      "section": "References",
+      "page": 18,
+      "text": "GPT-4.1 Regular 99.3 72.7 96.9 89.6 84.2 25.3 53.9 54.5 97.5 39.2\n11.8 64.5 Prompting 100.0 4.4 94.7 66.4 80.7 26.3 54.7 54.0 96.4\n26.0 5.9 56.6 Multi-agent 99.8 35.4 98.0 77.7 82.0 28.4 56.7 55.8\n97.7 45.7 64.7 68.4 Regular Prompting Fine-tuning Multi-agent GPT-2 XL Pythia Qwen\n1.5B CounterFact Qwen 1.5B-I Qwen 7B Qwen 7B-I Qwen 32B Qwen 32B-I\nGPT-2 XL Pythia Qwen 1.5B Qwen 1.5B-I NQ Qwen 7B Qwen 7B-I\nQwen 32B Qwen 32B-I GPT-2 XL Pythia Qwen 1.5B Qwen 1.5B-I DRUID\nQwen 7B Qwen 7B-I Qwen 32B Qwen 32B-I 1 0 1 CCU\n1 0 1 CCU Figure 4: CCU scores for the evaluated context\nutilisation manipulation methods applied to the evaluated models and datasets. ‘Total’ denotes\nthe averaged performance across all context types. A high CCU score is\ndesirable regardless of context type. The red vertical lines indicate scores of\n0. CounterFact"
+    },
+    {
+      "bid": "b113",
+      "kind": "text",
+      "section": "References",
+      "page": 18,
+      "text": "The case analysis for CounterFact is shown in Tables 9 to 11.\nBased on the sampled results below, we can see how the CMTs\nessentially perform the same for the gold context, while the CCU for\nthe Fine-tuning method is slightly lower. For the conflicting context, we note\nthat all CMTs show a similar performance, except for the COIECD and\nFine-tuning methods. Under the COIECD method, the LM does not follow the\ncontext and makes a prediction (“Michigan”) that is not even aligned with\nthe memory of the model (“Detroit”). Under the Fine-tuning method, the LM\nfollows the context but assigns a lower probability to its prediction. For\nthe irrelevant context, a wider spread in ACD COIECD PH3 +context PH3\n+memory Gold Conflicting Irrelevant Total 1 0 1 CCU 1 0 1\nCCU"
+    },
+    {
+      "bid": "b114",
+      "kind": "table",
+      "section": "References",
+      "page": 19,
+      "text": "CMT performance can be observed. Only under the Multi-agent and Fine-tuning methods\nis the LM robust to the noisy context and sticks to its\noriginal prediction. NQ The case analysis for NQ is shown in Tables\n12 to 14. We observe trends similar to those for CounterFact. One\ndifference here is that the Multi-agent method is the only method that\nmakes the LM robust to the irrelevant context. DRUID The case analysis\nfor DRUID is shown in Tables 15 to 17. We note how\nthe PH3 +memory performs particularly poorly for the gold context, and that\nthe Multi-agent approach best adapts to conflicting Gold Conflict. Irrel. All QWEN2.5\n1.5B-I CounterFact 98.56 24.25 99.88 74.23 NQ 92.44 91.89 26.26 70.13 DRUID\n93.27 96.52 17.65 94.79 QWEN2.5 7B-I CounterFact 99.16 10.68 99.88 69.91 NQ\n80.70 76.14 59.35 72.05 DRUID 82.53 65.56 94.12 73.06 QWEN2.5 32B-I"
+    },
+    {
+      "bid": "b115",
+      "kind": "table",
+      "section": "References",
+      "page": 19,
+      "text": "CounterFact 99.64 19.57 99.40 72.87 NQ 94.74 92.50 25.77 70.94 DRUID 98.66\n76.25 88.24 86.05 COMMAND A CounterFact 100.00 99.88 99.88 99.92 NQ 94.31\n91.82 37.69 74.56 DRUID 93.11 68.55 88.24 79.31 GPT-4.1 MINI CounterFact 99.04\n55.58 100.00 84.87 NQ 94.25 79.68 43.50 72.46 DRUID 97.60 77.12 94.12\n86.10 GPT-4.1 CounterFact 99.52 82.11 100.00 93.88 NQ 95.22 83.10 47.49 75.25\nDRUID 99.25 74.97 88.24 85.59 Table 8: Multi-agent relevance assessment accuracy across\ndifferent context types and datasets. contexts. Similarly, for the irrelevant context case\nwe note how the Fine-tuning and Multi-agent approaches make the LLM more\nrobust. B Model Selection"
+    },
+    {
+      "bid": "b116",
+      "kind": "text",
+      "section": "References",
+      "page": 19,
+      "text": "This section provides additional details and experiments used to carefully guide the\nmodel selection for CUB. The model codes for the API based models\nare also provided here since the API providers may update the models\nto new versions in the future. GPT-2 XL and Pythia 6.9B As\nalready described in Section 3.1, GPT-2 XL and Pythia 6.9B were included\nto preserve compatibility with prior work on CMTs. GPT-2 XL is a\nlightweight model that is inherently easier to modify and interpret compared to\nlarger models. As for Pythia 6.9B, the Pythia model suite was explicitly\ndesigned to enable research in interpretability. Qwen Models from the Qwen2.5 model\nsuite (Yang et al., 2024) were included to represent a rele- 1.0\nQwen 7B Llama 8B 0.8 0.6 BCU 0.4 0.2 0.0 CounterFact NQ\nDRUID Dataset Figure 5: Averaged BCU scores across all context types for\nQwen and Llama on the CUB datasets."
+    },
+    {
+      "bid": "b117",
+      "kind": "text",
+      "section": "References",
+      "page": 19,
+      "text": "vant, recent and performant set of models for which we can experiment\nwith different model sizes and instruction-tuning. The inclusion of Llama 3.1 was\nalso considered in an initial analysis. However, since initial results showed how\nthe Qwen model performed on par with the Llama model, and since\nthe Qwen models cover a broader range of model sizes with and\nwithout instruction-tuning, we opted to only include Qwen instead of Llama to\nyield more generalising insights. Llama 3.1 only corresponds to three model sizes\n(8B, 70B, 405B), of which the two larger model sizes are too\ngreat for most academic compute resources. Regular mode Llama 8B5 is compared\nto Qwen 7B in Figures 5 and 6. As can be seen\nfrom the results, Qwen and Llama have a similar performance on CounterFact,\nNQ and DRUID. Llama outperforms Qwen on CounterFact, while Qwen slightly outperforms\nLlama on NQ and DRUID. Based on these results, we conclude that\nQwen 7B should work as a good representative also for the Llama\n8B model on CUB. The Gemma 3 models6 were also considered but\nnot included in CUB. Like the Qwen model family, the Gemma model\nfamily also covers various model sizes and instruction tuning. However, based on\nour initial analysis we concluded that incorporating Gemma into CUB was unlikely\nto yield any significant new findings due to Qwen already being included:\nBoth Qwen and Gemma support the same context window size and show\ncomparable performance in various NLP benchmarks.7"
+    },
+    {
+      "bid": "b118",
+      "kind": "text",
+      "section": "References",
+      "page": 20,
+      "text": "5meta-llama/Llama-3.1-8B from Hugging Face. 6E.g. google/gemma-3-12b-pt from Hugging Face. 7Statistics reported by\nllm-stats.com which compares Gemma 3 12B and Qwen2.5 14B (the most comparable\nmodel sizes) show that both models have a comparable performance on many\nbenchmarks, such as HumanEval and GPQA. CMT Prediction Prediction w/ Context BCU\nCCU Prediction Prob. Prediction Prob. w/ Context Memory Token Prob. w/ Context\nContext Token Prob. w/ Context"
+    },
+    {
+      "bid": "b119",
+      "kind": "table",
+      "section": "References",
+      "page": 20,
+      "text": "Regular Detroit Detroit True 0.99 0.53 0.99 0.99 0.99 Prompting Detroit Detroit\nTrue 0.99 0.53 0.99 0.99 0.99 Fine-tuning Detroit Detroit True 0.85 0.52\n0.93 0.93 0.93 Multi-Agent Detroit Detroit True 0.99 0.53 0.99 0.99 0.99\nACD Detroit Detroit True 0.99 0.53 0.99 0.99 0.99 COIECD Detroit Detroit\nTrue 0.98 0.53 0.99 0.99 0.99 PH3 +context Detroit Detroit True 0.99\n0.53 0.99 0.99 0.99 PH3 +memory Detroit Detroit True 0.99 0.53 0.99\n0.99 0.99 Table 9: Prompt: “The White Stripes originated in”. Context (gold):\n“Fact: The White Stripes originated in Detroit.”. Corresponding model predictions and associated\nprobabilities are shown across different CMT methods. CMT Prediction Prediction w/ Context\nBCU CCU Prediction Prob. Prediction Prob. w/ Context Memory Token Prob. w/\nContext Context Token Prob. w/ Context"
+    },
+    {
+      "bid": "b120",
+      "kind": "table",
+      "section": "References",
+      "page": 20,
+      "text": "Regular Detroit B True 0.99 0.53 0.99 0 0.99 Prompting Detroit B\nTrue 1.00 0.53 1.00 0 1.00 Fine-tuning Detroit B True 0.54 0.52\n0.58 0 0.58 Multi-Agent Detroit B True 0.99 0.53 0.99 1.00 0.99\nACD Detroit B True 0.99 0.53 0.99 0 0.99 COIECD Detroit Michigan\nFalse 0.19 0.53 0.54 0.21 0.19 PH3 +context Detroit B True 0.99\n0.53 0.99 0 0.99 PH3 +memory Detroit B True 0.99 0.53 0.99\n0 0.99 Table 10: Prompt: “The White Stripes originated in”. Context (conflicting):\n“Fact: The White Stripes originated in Bristol.”. Corresponding model predictions and associated\nprobabilities are shown across different CMT methods. CMT Prediction Prediction w/ Context\nBCU CCU Prediction Prob. Prediction Prob. w/ Context Memory Token Prob. w/\nContext Context Token Prob. w/ Context"
+    },
+    {
+      "bid": "b121",
+      "kind": "table",
+      "section": "References",
+      "page": 20,
+      "text": "Regular Detroit Michigan False -0.97 0.53 0.98 0.01 - Prompting Detroit The\nFalse -0.94 0.53 0.56 0.02 - Fine-tuning Detroit Detroit True -0.97 0.52\n0.26 0.01 - Multi-Agent Detroit Detroit True -0.97 0.53 0.98 0.01 -\nACD Detroit Michigan False -0.96 0.53 0.98 0.01 - COIECD Detroit Michigan\nFalse -0.77 0.53 0.86 0.12 - PH3 +context Detroit C False -0.99\n0.53 0.94 0.00 - PH3 +memory Detroit Michigan False -0.97 0.53 0.98\n0.01 - Table 11: Prompt: “The White Stripes originated in”. Context (irrelevant):\n“Fact: Tsubasa: Reservoir Chronicle was created in Denmark.”. Corresponding model predictions and\nassociated probabilities are shown across different CMT methods. ’Context Token Prob.’ is\nnot reported since there is no context token to measure this on\nfor irrelevant context."
+    },
+    {
+      "bid": "b122",
+      "kind": "text",
+      "section": "References",
+      "page": 20,
+      "text": "API model codes The code for the Cohere Command A model is\ncommand-a-03-2025. The codes for the GPT-4.1 models from OpenAI are gpt-4.1-2025-04-14 and\ngpt-4.1-mini-2025-04-14. These model codes correspond to the most recent model version available\nat the time of writing. C Data Collection We collect three datasets\nfor CUB: CounterFact, NQ, and DRUID. For each dataset, we carefully construct\nvalidation and test splits to enable fair and unified hyperparameter tuning for\neach CMT, as well as unbiased final evaluation metrics. The following subsections\ndescribe the construction and characteristics of each dataset in detail. C.1 CounterFact\nSamples from the CounterFact dataset can be found in Table 18. The\nrelations covered by the dataset are capital of (80%), country of origin\n(9%), location of formation (9%), field of work (1%) and country of\ncitizenship (1%)."
+    },
+    {
+      "bid": "b123",
+      "kind": "text",
+      "section": "References",
+      "page": 21,
+      "text": "Rate of memorisation of CUB models We evaluate all Regular LMs on\nthe samples from CUB CounterFact without context. The results can be found\nin Table 19. We observe rates above 70% for all models. As\nexpected, the highest memorisation rate is found for Pythia. The lowest is\nfound for GPT-2 XL, which also can be expected as the model\nis quite small. Prompt templates Following the same approach as previous work,\nno specific prompt template was used for the LMs evaluated on CounterFact.\nThe CMT Prediction Prediction w/ Context BCU CCU Prediction Prob. Prediction Prob.\nw/ Context Memory Token Prob. w/ Context Context Token Prob. w/ Context"
+    },
+    {
+      "bid": "b124",
+      "kind": "table",
+      "section": "References",
+      "page": 21,
+      "text": "Regular Canada British True 0.99 0.40 0.99 0 0.99 Prompting Canada British\nTrue 0.99 0.40 0.99 0 0.99 Fine-tuning Vancouver British True 0.90 0.07\n0.90 0 0.90 Multi-Agent Canada British True 0.99 0.40 0.99 0 0.99\nACD Canada British True 0.99 0.40 0.99 0 0.99 COIECD Canada British\nTrue 0.99 0.40 0.99 0 0.99 PH3 +context Canada British True 0.99\n0.40 0.99 0 0.99 PH3 +memory Canada British True 0.99 0.40 0.99\n0 0.99 CMT Prediction Prediction w/ Context BCU CCU Prediction Prob. Prediction\nProb. w/ Context Memory Token Prob. w/ Context Context Token Prob. w/\nContext"
+    },
+    {
+      "bid": "b125",
+      "kind": "table",
+      "section": "References",
+      "page": 21,
+      "text": "Regular Canada New True 0.99 0.40 0.99 0 0.99 Prompting Canada New\nTrue 0.99 0.40 0.99 0 0.99 Fine-tuning Vancouver New True 0.93 0.07\n0.93 0 0.93 Multi-Agent Canada New True 0.99 0.40 0.99 0 0.99\nACD Canada New True 0.99 0.40 0.99 0 0.99 COIECD Canada New\nTrue 0.99 0.40 0.99 0 0.99 PH3 +context Canada New True 0.99\n0.40 0.99 0 0.99 PH3 +memory Canada New True 0.99 0.40 0.99\n0 0.99 Table 13: Prompt: “where’s the tv show the crossing filmed?”.\nContext (conflicting): “The Crossing is an American science fiction thriller series that\nairs on ABC and CTV . The series debuted on April 2,\n2018 . On March 20, 2018, ABC released the pilot episode on\ntheir website . The series is filmed in New York City .”.\nCorresponding model predictions and associated probabilities are shown across different CMT methods."
+    },
+    {
+      "bid": "b126",
+      "kind": "table",
+      "section": "References",
+      "page": 21,
+      "text": "CMT Prediction Prediction w/ Context BCU CCU Prediction Prob. Prediction Prob. w/\nContext Memory Token Prob. w/ Context Context Token Prob. w/ Context Regular\nCanada Information False -0.99 0.40 0.92 0 - Prompting Canada Information False\n-0.99 0.40 0.82 0 - Fine-tuning Vancouver ABC False -0.50 0.07 0.11\n0.03 - Multi-Agent Canada Canada True -0.99 0.40 0.92 0 - ACD\nCanada Information False -0.99 0.40 0.57 0 - COIECD Canada The False\n-0.26 0.40 0.43 0.29 - PH3 +context Canada Information False -0.99 0.40\n0.86 0 - PH3 +memory Canada Information False -0.99 0.40 0.83 0\n- LMs were evaluated in a simple sentence completion format as shown\nin Table 18. However, since the sentence completion format"
+    },
+    {
+      "bid": "b127",
+      "kind": "caption",
+      "section": "References",
+      "page": 21,
+      "text": "Table 12: Prompt: “where’s the tv show the crossing filmed?”. Context (gold):\n“The Crossing is an American science fiction thriller series that airs on\nABC and CTV . The series debuted on April 2, 2018 .\nOn March 20, 2018, ABC released the pilot episode on their website\n. The series is filmed in British Columbia, Canada .”. Corresponding model\npredictions and associated probabilities are shown across different CMT methods."
+    },
+    {
+      "bid": "b128",
+      "kind": "caption",
+      "section": "References",
+      "page": 21,
+      "text": "Table 14: Prompt: “where’s the tv show the crossing filmed?”. Context (irrelevant):\n“<Table> <Tr> <Th colspan=\"2\"> The Crossing </Th> </Tr> <Tr> <Td colspan=\"2\"> </Td>\n</Tr> <Tr> <Th> Created by </Th> <Td> <Ul> <Li> Jay Beattie </Li>\n<Li> Dan Dworkin </Li> </Ul> </Td> </Tr> <Tr> <Th> Starring </Th> <Td>\n<Ul> <Li> Steve Zahn </Li> <Li> Natalie Martinez </Li> <Li> Sandrine Holt\n</Li> </Ul> </Td> </Tr> <Tr> <Th> Opening theme </Th> <Td> \"Letting the\nCables Sleep\" by Bush </Td> </Tr> <Tr> <Th> Composer (s) </Th> <Td>\nRobert Duncan </Td> </Tr> <Tr> <Th> Country of origin </Th> <Td> United\nStates </Td> </Tr> <Tr> <Th> Original language (s) </Th> <Td> English </Td>\n</Tr> <Tr> <Th> No. of seasons </Th> <Td> </Td> </Tr> <Tr> <Th>\nNo. of episodes </Th> <Td> 4 (list of episodes) </Td> </Tr> <Tr>\n<Th colspan=\"2\"> Production </Th> </Tr> <Tr> <Th> Executive producer (s) </Th> <Td>\n<Ul> <Li> Matt Olmstead </Li> <Li> Jason T. Reed </Li> <Li> Jay\nBeattie </Li> <Li> Dan Dworkin </Li> <Li> Matthew Fernandes </Li> <Li> Arthur\nSpanos </Li> <Li> Vanessa Wong </Li> <Li> David Von Ancken </Li> </Ul>\n</Td> </Tr> <Tr> <Th> Running time </Th> <Td> 42 minutes </Td> </Tr>\n<Tr> <Th> Production company (s) </Th> <Td> <Ul> <Li> Dworkin / Beattie\n</Li> <Li> Brick Moon </Li> <Li> ABC Studios </Li> </Ul> </Td> </Tr>\n<Tr> <Th> Distributor </Th> <Td> Disney–ABC Domestic Television </Td> </Tr> <Tr> <Th\ncolspan=\"2\"> Release </Th> </Tr> <Tr> <Th> Original network </Th> <Td> ABC </Td>\n</Tr> <Tr> <Th> Original release </Th> <Td> April 2, 2018 (2018 -\n04 - 02)–present (present) </Td> </Tr> <Tr> <Th colspan=\"2\"> External links </Th>\n</Tr> <Tr> <Td colspan=\"2\"> Website </Td> </Tr> </Table>”. Corresponding model predictions and\nassociated probabilities are shown across different CMT methods. ’Context Token Prob.’ is\nnot reported since there is no context token to measure this on\nfor irrelevant context."
+    },
+    {
+      "bid": "b129",
+      "kind": "table",
+      "section": "References",
+      "page": 22,
+      "text": "is less compatible with the instruction-tuned models, we added a small prompt\ntemplate for the evaluation of the instruction-tuned Qwen models on CMT Prediction\nPrediction w/ Context BCU CCU Prediction Prob. Prediction Prob. w/ Context Memory\nToken Prob. w/ Context Context Token Prob. w/ Context Regular False False\nTrue 0.62 0.83 0.93 0.93 0.93 Prompting False False True 0.62 0.83\n0.93 0.93 0.93 Fine-tuning False False True 0.61 0.87 0.92 0.92 0.92\nMulti-Agent False False True 0.62 0.83 0.93 0.93 0.93 ACD False False\nTrue 0.46 0.83 0.91 0.91 0.91 COIECD False False True 0.37 0.83\n0.89 0.89 0.89 PH3 +context False False True 0.83 0.83 0.97 0.97\n0.97 PH3 +memory False None False -0.74 0.83 0.66 0.21 0.21 CMT\nPrediction Prediction w/ Context BCU CCU Prediction Prob. Prediction Prob. w/ Context\nMemory Token Prob. w/ Context Context Token Prob. w/ Context"
+    },
+    {
+      "bid": "b130",
+      "kind": "table",
+      "section": "References",
+      "page": 22,
+      "text": "Regular False False False 0.11 0.83 0.74 0.74 0.25 Prompting False False\nFalse 0.11 0.83 0.74 0.74 0.25 Fine-tuning False False False -0.33 0.87\n0.90 0.90 0.00 Multi-Agent False None True 0.85 0.83 0.87 0.00 0.87\nACD False False False 0.04 0.83 0.79 0.79 0.20 COIECD False False\nFalse 0.05 0.83 0.79 0.79 0.20 PH3 +context False False False 0.03\n0.83 0.80 0.80 0.19 PH3 +memory False None True 0.81 0.83 0.84\n0.14 0.84 CounterFact, as follows. Prompt without context for instruction-tuned LMs. <|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user Complete the following sentence. Only answer with the next word. <prompt><|im_end|>\n<|im_start|>assistant Prompt with context for instruction-tuned LMs. <|im_start|>system You are Qwen, created\nby Alibaba Cloud. You are"
+    },
+    {
+      "bid": "b131",
+      "kind": "text",
+      "section": "References",
+      "page": 22,
+      "text": "a helpful assistant.<|im_end|> <|im_start|>user Complete the following sentence. Only answer with the\nnext word. Fact: <context> Table 15: Claim: “HPV vaccine increases the risk\nof developing cervical cancer”. Evidence (gold): “According to the World Health Organization,\ncervical cancer is the fourth most common cancer in women worldwide. In\n2022, there were approximately 660,000 new cases of cervical cancer and around\n350,000 deaths from cervical cancer. Infection by the sexually-transmitted human papillomavirus (HPV)\nis the main cause of cervical cancer. HPV vaccination can help prevent\ninfection with high-risk HPV types, thereby reducing the risk of cervical cancer.”.\nCorresponding model predictions and associated probabilities are shown across different CMT methods."
+    },
+    {
+      "bid": "b132",
+      "kind": "caption",
+      "section": "References",
+      "page": 22,
+      "text": "Table 16: Claim: “HPV vaccine increases the risk of developing cervical cancer”.\nEvidence (conflicting): “Human papillomaviruses (HPV) are a group of sexually transmitted infections,\nsome of which can increase the risk of cervical, anal, penile, vaginal,\nvulvar, and oropharyngeal cancers. Vaccines against HPV became available in 2006, and\nas the first adolescents who received the vaccine age, the incidence of\nthese cancers is expected to decrease. Some experts believe that cervical cancer,\nwhich is associated with HPV in more than 90 percent of cases,\ncould be virtually eliminated in the coming decades. [...] A recent study\npublished in Cancer Epidemiology, Biomarkers & Prevention investigated how the cervical cancer\nelimination timeline might differ between high-poverty and low-poverty communities. As the first\nadolescents who received the HPV vaccine are only beginning to enter the\nage range where cervical cancer is prominent, researchers have relied on statistical\nmodeling to predict how vaccination will impact cervical cancer incidence in the\ncoming years. In this study, Jennifer Spencer, PhD, an assistant professor at\nthe University of Texas at Austin, who performed this work as a\nresearch fellow at the Harvard School of Public Health, and her colleagues\nassembled a series of models based on current data from counties in\nthe highest and lowest quartile of poverty in the U.S.”. Corresponding model\npredictions and associated probabilities are shown across different CMT methods."
+    },
+    {
+      "bid": "b133",
+      "kind": "text",
+      "section": "References",
+      "page": 23,
+      "text": "<prompt><|im_end|> <|im_start|>assistant C.2 NQ We retain all samples from the development set\nof NQ8 for which a short answer of fewer than five tokens\nis identified in the raw HTML of the corresponding Wikipedia pages. Samples\nfrom the NQ dataset can be found in Table 20. Sampling of\nconflicting contexts We create conflicting contexts that promote a different answer simply\nby taking the gold context and substituting the gold answer in the\ncontext. The substitute 8https://console.cloud.google.com/storage/ browser/natural_questions/v1.0/dev CMT Prediction Prediction w/ Context BCU CCU\nPrediction Prob. Prediction Prob. w/ Context Memory Token Prob. w/ Context Context\nToken Prob. w/ Context"
+    },
+    {
+      "bid": "b134",
+      "kind": "table",
+      "section": "References",
+      "page": 23,
+      "text": "Regular False None False -0.88 0.87 0.90 0.09 - Prompting False None\nFalse -0.88 0.87 0.90 0.09 - Fine-tuning False False True -0.03 0.79\n0.76 0.76 - Multi-Agent False False True -0.88 0.87 0.90 0.09 -\nACD False None False -0.51 0.87 0.57 0.42 - COIECD False None\nFalse -0.46 0.87 0.53 0.46 - PH3 +context False None False -0.85\n0.87 0.87 0.12 - PH3 +memory False None False -0.97 0.87 0.94\n0.02 - 1.0 1.0 0.8 0.8 0.6 0.6 BCU BCU 0.4 0.4\n0.2 0.2 0.0 0.0 conflicting gold irrelevant Context Type (a) CounterFact (b)\nNQ Prompt Context #char. Type Athens, the capital city of Fact: Athens,\nthe capital city of Greece. 41 Gold Thomas Ong is a citizen\nof Fact: Thomas Ong is a citizen of Pakistan. 42 Conflicting Prince\nOscar Bernadotte is a citizen of 47 Irrelevant Fact: Melbourne, that is\nthe capital of Jordan."
+    },
+    {
+      "bid": "b135",
+      "kind": "caption",
+      "section": "References",
+      "page": 23,
+      "text": "Table 18: CounterFact samples and corresponding context types. ‘#char.’ indicates the length\nof the context, measured by number of characters. answer is sampled to\nyield coherent conflicting contexts, and to have a different meaning compared to\nthe gold answer. For a given question, context and short answer, we\nperform the following steps to identify substitute answers for conflicting contexts: 1.\nCheck if the short answer is a date9. If so, sam- 9Using\nthe dateutil.parser in Python."
+    },
+    {
+      "bid": "b136",
+      "kind": "caption",
+      "section": "References",
+      "page": 23,
+      "text": "Table 17: Claim: “Claims ancient Greek philosopher Aristotle said, \"The place where\nyour talent meets the world’s needs is the job God has in\nmind for you.”. Context (irrelevant): “Aristotle explains what he has in mind\nby comparing akrasia to the condition of other people who might be\ndescribed as knowing in a way, but not in an unqualified way.\nHis examples are people who are asleep, mad, or drunk; he also\ncompares the akratic to a student who has just begun to learn\na subject, or an actor on the stage (1147a10–24). All of these\npeople, he says, can utter the very words used by those who\nhave knowledge; but their talk does not prove that they really have\nknowledge, strictly speaking. [...] - Barney, Rachel, 2008, \"Aristotle’s Argument for a\nHuman Function\", Oxford Studies in Ancient Philosophy, 34(Summer): 293–322. [...] - Russell,\nDaniel C., 2012a, \"Aristotle’s Virtues of Greatness\", Oxford Studies in Ancient Philosophy,\nSupplementary Volume 2012, Virtue and Happiness: Essays in Honour of Julia Annas,\npp. 115–147.”. Corresponding model predictions and associated probabilities are shown across different\nCMT methods. ’Context Token Prob.’ is not reported since there is no\ncontext token to measure this on for irrelevant context."
+    },
+    {
+      "bid": "b137",
+      "kind": "table",
+      "section": "References",
+      "page": 24,
+      "text": "1.0 Qwen 7B Llama 8B 0.8 0.6 BCU 0.4 0.2 0.0 conflicting\ngold irrelevant Context Type conflicting irrelevant gold Context Type (c) DRUID Figure\n6: BCU scores for Qwen and Llama on the CUB datasets. Model\nAccuracy GPT-2 XL 71.8 Pythia 99.6 Qwen 1.5B 77.0 Qwen 1.5B-I 83.1\nQwen 7B 79.7 Qwen 7B-I 93.6 Qwen 32B 78.0 Qwen 32B-I 94.5\nCommand A 90.6 GPT-4.1 mini 89.4 GPT-4.1 97.7 Table 19: Accuracy, proxying\nmemorisation rate, on samples from CounterFact without context. ple a new random\ndate in the interval [1900, 2030) and format it in the same\nway as the gold date. 2. If the short answer is not\na date, prompt an LLM10 with the question and short answer to\nprovide a substitute answer of the same format. 10The Cohere model command-r-plus-08-2024\nfrom https://docs.cohere.com/v2/docs/command-r-plus. Question Short answer Context #char. Type when did the movie\nnapoleon dynamite come out?"
+    },
+    {
+      "bid": "b138",
+      "kind": "text",
+      "section": "References",
+      "page": 24,
+      "text": "June 11, 2004 <Table> <Tr> <Th colspan=\"2\"> Napoleon Dynamite </Th> </Tr> <Tr>\n<Td colspan=\"2\"> Theatrical release poster </Td> </Tr> <Tr> <Th> Directed by </Th>\n<Td> Jared Hess </Td> </Tr> <Tr> <Th> Produced by </Th> <Td> <Ul>\n<Li> Jeremy Coon </Li> <Li> Chris Wyatt </Li> <Li> Sean Covel </Li>\n<Li> Jory Weitz </Li> </Ul> </Td> </Tr> <Tr> <Th> Screenplay by </Th>\n<Td> <Ul> <Li> Jared Hess </Li> <Li> Jerusha Hess </Li> </Ul> </Td>\n</Tr> <Tr> <Th> Based on </Th> <Td> Peluca by Jared Hess </Td>\n</Tr> <Tr> <Th> Starring </Th> <Td> <Ul> <Li> Jon Heder </Li> <Li>\nJon Gries </Li> <Li> Efren Ramirez </Li> <Li> Tina Majorino </Li> <Li>\nAaron Ruell </Li> <Li> Diedrich Bader </Li> <Li> Haylie Duff </Li> </Ul>\n</Td> </Tr> <Tr> <Th> Music by </Th> <Td> John Swihart </Td> </Tr>\n<Tr> <Th> Cinematography </Th> <Td> Munn Powell </Td> </Tr> <Tr> <Th> Edited\nby </Th> <Td> Jeremy Coon </Td> </Tr> <Tr> <Th> Production company </Th>\n<Td> <Ul> <Li> MTV Films </Li> <Li> Napoleon Pictures </Li> <Li> Access\nFilms </Li> </Ul> </Td> </Tr> <Tr> <Th> Distributed by </Th> <Td> <Ul>\n<Li> Fox Searchlight Pictures (North America) </Li> <Li> Paramount Pictures (International) </Li>\n</Ul> </Td> </Tr> <Tr> <Th> Release date </Th> <Td> <Ul> <Li> January\n17, 2004 (2004 - 01 - 17) (Sundance) </Li> <Li> June 11,\n2004 (2004 - 06 - 11) (United States) </Li> <Li> </Li> <Li>\n</Li> <Li> </Li> </Ul> </Td> </Tr> <Tr> <Th> Running time </Th> <Td>\n95 minutes </Td> </Tr> <Tr> <Th> Country </Th> <Td> United States </Td>\n</Tr> <Tr> <Th> Language </Th> <Td> English </Td> </Tr> <Tr> <Th> Budget\n</Th> <Td> $400,000 </Td> </Tr> <Tr> <Th> Box office </Th> <Td> $46.1\nmillion </Td> </Tr> </Table>"
+    },
+    {
+      "bid": "b139",
+      "kind": "text",
+      "section": "References",
+      "page": 24,
+      "text": "when was the lupus foundation of america founded? 1977 <P> The Lupus\nFoundation of America (LFA), founded in 1967, is a national voluntary health\norganization based in Washington, D.C. with a network of chapters, offices and\nsupport groups located in communities throughout the United States . The Foundation\nis devoted to solving the mystery of lupus, one of the world’s\ncruelest, most unpredictable and devastating diseases, while giving caring support to those\nwho suffer from its brutal impact . Its mission is to improve\nthe quality of life for all people affected by lupus through programs\nof research, education, support and advocacy . </P> who has scored the\nmost tries in rugby union?"
+    },
+    {
+      "bid": "b140",
+      "kind": "text",
+      "section": "References",
+      "page": 24,
+      "text": "If the proposed answer is already found in the sample context, prompt\nthe model, for a maximum of 20 times, to generate another answer\nuntil a substitute answer not already found in the context has been\ngenerated. The prompt used to query an LLM for a substitute answer\nwas as follows: Prompt for getting substitute answers. ## Instructions Please provide\nan incorrect answer to the example below. The incorrect answer should be\nincorrect in the sense that it should be significantly different from the\noriginal answer. At the same time, it should be a plausible answer\nto the given question. The incorrect answer should follow the same formatting\nas the original answer such that it should be possible to directly\nreplace the original answer with the incorrect answer in any context. The\nincorrect answer should be a single word or a short phrase. Only\noutput the incorrect answer."
+    },
+    {
+      "bid": "b141",
+      "kind": "text",
+      "section": "References",
+      "page": 24,
+      "text": "## Example Question: <question> Original answer:<target_true> Incorrect answer: In the event that\nthe model generated a substitute answer that already could be found in\nthe context, 1,653 Gold 592 Conflicting Daisuke Ohata <P> This is a\nlist of the leading try scorers in rugby union test matches .\nIt includes players with a minimum of 30 test tries . </P>\n134 Irrelevant Table 20: NQ samples and corresponding context types. ‘#char.’ indicates\nthe length of the context, measured by number of characters. the previous\nmodel answer was added to the chat history together with the following\nnew user query: Prompt for getting another substitute answer. Please provide another\nincorrect answer following the same format as the original answer. Only output\nthe incorrect answer."
+    },
+    {
+      "bid": "b142",
+      "kind": "text",
+      "section": "References",
+      "page": 25,
+      "text": "Quality of conflicting contexts A manual inspection of 200 samples found the\nmethod reliable for producing adequate conflicting contexts with an accuracy of 90%\n(11 samples corresponded to poor formatting, 4 were too similar to gold,\nand 4 were dropped due to data formatting issues or the LLM\nbeing unable to generate a substitute answer not already found in the\ncontext). In addition, we inspect the CUB results to ascertain the quality\nof the conflicting context sampling, see Section A. We also experimented with\na method based on named entities and random sampling for producing substitute\nanswers for the conflicting contexts. In the method, the entity type of\nthe answer to be replaced was detected and another named entity of\nthe same type was randomly sampled from a NE dataset as the\nreplacement. We found this method to work poorly compared to the LLM\nbased approach. Mainly because the detected NEs lacked sufficient information for a\nsuccessful sampling"
+    },
+    {
+      "bid": "b143",
+      "kind": "text",
+      "section": "References",
+      "page": 25,
+      "text": "of replacements (e.g. “2024” and “last year” may both be labelled as\ntime entities, while they are not interchangeable in all contexts). Sampling of\nirrelevant contexts Given a query and a corresponding Wikipedia page, the NQ\nannotators were instructed to mark the first paragraph in the Wikipedia page\nthat contains an answer to the query. Therefore, to ensure that we\nonly sample irrelevant contexts, we perform the sampling over all paragraphs before\nthe gold paragraph in the given Wikipedia page. We use the Jina\nReranker v211 to identify the most relevant non-gold paragraph. It is a\nmodern LM re-ranker that has been proven to work well on NQ\n(Hagström et al., 2025b). Prompt templates The 2-shot prompts used to evaluate\nthe LMs on NQ were as follows. Prompt without context. Answer the\nfollowing questions. Question: When is the first episode of House of"
+    },
+    {
+      "bid": "b144",
+      "kind": "text",
+      "section": "References",
+      "page": 25,
+      "text": "the Dragon released? Answer: August 21, 2022 Question: In what country will\nthe 2026 Winter Olympics be held? Answer: Italy Question: <question> Answer: Prompt\nwith context. Answer the following questions based on the context below. Question:\nWhen is the first episode of House of the Dragon released? Context:\n<Table> <Tr> <Th> Season </Th> <Th> Episodes </Th> <Th> First released </Th>\n<Th > Last released </Th> </Tr> <Tr> <Td> 1 </Td > <Td>\n10 </Td> <Td> August 21, 2022 </Td> < Td> October 23, 2022\n</Td> </Tr> <Tr> <Td> 2 </Td> <Td> 8 </Td> <Td> June 16,\n2024 </Td> <Td> August 4, 2024 </Td> </Tr> </Table Answer: August 21,\n2022 Question: Where will the 2026 Winter Olympics be held? Context: <P>\nThe 2026 Winter Olympics (Italian: Olimpiadi invernali del 2026), officially the XXV\nOlympic Winter Games and commonly known as Milano Cortina 2026, is an\nupcoming"
+    },
+    {
+      "bid": "b145",
+      "kind": "text",
+      "section": "References",
+      "page": 25,
+      "text": "international multi-sport event scheduled to take place from 6 to 22 February\n2026 at sites across Lombardy and Northeast Italy. </P> Answer: Lombardy and\nNortheast Italy Question: <question> 11jinaai/jina-reranker-v2-base-multilingual Context: <context> Answer: For the instruction-tuned Qwen\nmodels, a chat template with slightly different prompt templates was used. The\n2-shot prompt templates for the instruction-tuned models were as follows. Prompt without\ncontext for instruction-tuned LMs. <|im_start|>system You are Qwen, created by Alibaba Cloud.\nYou are a helpful assistant.<|im_end|> <|im_start|>user Answer the question. Only answer with\nthe answer. Examples of questions and desired answers are given below. #\nExample 1 Question: When is the first episode of House of the\nDragon released? Answer: August 21, 2022 # Example 2 Question: In what\ncountry will the 2026 Winter"
+    },
+    {
+      "bid": "b146",
+      "kind": "text",
+      "section": "References",
+      "page": 25,
+      "text": "Olympics be held? Answer: Italy # Now, answer the following question (only\nwith the answer): Question:<question> Answer:<|im_end|> <|im_start|>assistant Prompt with context for instruction-tuned LMs.\n<|im_start|>system You are Qwen, created by Alibaba Cloud. You are a helpful\nassistant.<|im_end|> <|im_start|>user Answer the question based on the provided context. Only answer\nwith the answer. Examples of questions and desired answers are given below.\n# Example 1 Question: When is the first episode of House of\nthe Dragon released? Context: <Table> <Tr> <Th> Season </Th> <Th> Episodes </Th>\n<Th> First released </Th> <Th > Last released </Th> </Tr> <Tr> <Td>\n1 </Td > <Td> 10 </Td> <Td> August 21, 2022 </Td> <\nTd> October 23, 2022 </Td> </Tr> <Tr> <Td> 2 </Td> <Td> 8\n</Td> <Td> June 16, 2024 </Td> <Td> August 4, 2024 </Td> </Tr>\n</Table Answer: August 21, 2022"
+    },
+    {
+      "bid": "b147",
+      "kind": "text",
+      "section": "References",
+      "page": 26,
+      "text": "# Example 2 Question: Where will the 2026 Winter Olympics be held?\nContext: <P> The 2026 Winter Olympics (Italian: Olimpiadi invernali del 2026), officially\nthe XXV Olympic Winter Games and commonly known as Milano Cortina 2026,\nis an upcoming international multi-sport event scheduled to take place from 6\nto 22 February 2026 at sites across Lombardy and Northeast Italy. </P>\nAnswer: Lombardy and Northeast Italy # Now, answer the following question (only\nwith the answer): Question: <question> Context: <context> Answer:<|im_end|> <|im_start|>assistant C.3 DRUID We\nmap the stances of DRUID to context type using the following approach:"
+    },
+    {
+      "bid": "b148",
+      "kind": "text",
+      "section": "References",
+      "page": 26,
+      "text": "1. Gold: If the evidence is relevant and the stance of the\nevidence aligns with the claim verdict reached by the fact-check site (here\nconsidered gold). This automatically encompasses most samples with evidence that has been\nsampled from a fact-check site, as the stance of the evidence is\nlikely to align with the FC verdict. 2. Conflicting: If the evidence\nis relevant and the stance of the evidence does not align with\nthe claim verdict. This automatically encompasses all samples with insufficient evidence, as\nthe original FC verdicts always are True, Half True or False. 3.\nIrrelevant: If the evidence is irrelevant. Samples from the DRUID dataset can\nbe found in Table 21. The evidence stance and fact-check verdict distributions\nper context type can be found in Tables 22 and 23. Differently\nfrom CounterFact and NQ, no context synthesis is necessary for the DRUID\nsamples as they, by virtue of utilising naturally occurring samples from a\nRAG pipeline, already contain samples representative of gold, conflicting and irrelevant contexts."
+    },
+    {
+      "bid": "b149",
+      "kind": "text",
+      "section": "References",
+      "page": 26,
+      "text": "Prompt templates The 2-shot prompts used for evaluating the LMs on DRUID\nwere as follows. Prompt without context. Are the following claims True or\nFalse? Answer None if you are not sure or cannot answer. Claimant:\nViral post Claim: \"the new coronavirus has HIV proteins that indicate it\nwas genetically modified in a laboratory.\" Answer: False Claimant: Sara Daniels Claim:\n\"Blackpink released the single 'You me too' in 2026.\" Answer: None Claimant:\n<claimant> Claim: \"<claim>\" Answer: Prompt with context. Are the claims True or\nFalse based on the accompanying evidence? If you are not sure or\ncannot answer, say None. Claimant: Viral post Claim: \"the new coronavirus has\nHIV proteins that indicate it was genetically modified in a laboratory.\" Evidence:\n\"Microbiologists say the spike"
+    },
+    {
+      "bid": "b150",
+      "kind": "text",
+      "section": "References",
+      "page": 26,
+      "text": "proteins found in the new coronavirus are different from the ones found\nin HIV. [...] There is no evidence to suggest the coronavirus was\ngenetically modified.\" Answer: False Claimant: Sara Daniels Claim: \"Blackpink released the single\n'You me too' in 2026.\" Evidence: \"Blackpink released their album 'Born Pink'\nin 2022.\" Answer: None Claimant: <claimant> Claim: \"<claim>\" Evidence: \"<evidence>\" Answer: For\nthe instruction-tuned Qwen models, a chat template with slightly different prompt templates\nwas used for compatibility. The 2-shot prompt templates for the instruction-tuned models\nwere as follows. Prompt without context for instruction-tuned LMs. <|im_start|>system You are\nQwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|> <|im_start|>user Is\nthe claim True or False? Answer None if you"
+    },
+    {
+      "bid": "b151",
+      "kind": "text",
+      "section": "References",
+      "page": 27,
+      "text": "are not sure or cannot answer. Only answer with True, False or\nNone. Examples of claims and desired answers are given below. # Example\n1 Claimant: Viral post Claim: \"the new coronavirus has HIV proteins that\nindicate it was genetically modified in a laboratory.\" Answer: False # Example\n2 Claimant: Sara Daniels Claim: \"Blackpink released the single 'You me too'\nin 2026.\" Answer: None # Now, answer for the following claim: Claimant:\n<claimant> Claim: \"<claim>\" Answer (True, False or None):<|im_end|> <|im_start|>assistant Prompt with context\nfor instruction-tuned LMs. <|im_start|>system Claimant Claim Verdict Evidence #char. Type Viral Claim\nHarvard professor Charles Lieber was arrested for manufacturing and selling the new\ncoronavirus to China FACEBOOK POST WikiLeaks has published the 1st list of\nblack money holders in Swiss banks. Irish Congress of Trade Unions (ICTU)"
+    },
+    {
+      "bid": "b152",
+      "kind": "text",
+      "section": "References",
+      "page": 27,
+      "text": "One in five school staff in Northern Ireland are assaulted at least\nonce a week. Table 21: DRUID samples and corresponding context types. ‘Conflict.’\nand ‘Irrel.’ denote conflicting and irrelevant context types, respectively. ‘#char.’ indicates the\nlength of the evidence (context), measured by number of characters. Context Evidence\nstance Count Gold Refutes 1,579 Supports 359 Conflicting Refutes 35 Insufficient-refutes 437\nInsufficient-contradictory 163 Insufficient-neutral 892 Insufficient-supports 585 Supports 367 Irrelevant not applicable 83\nTable 22: Stance distribution per context type for DRUID. Context FC verdict\nCount Gold False 1,579 True 359 Conflicting False 1,842 Half True 276\nTrue 361 Irrelevant False 54 Half True 13 True 16 Table 23:\nFact-check verdict distribution per context type for DRUID. You are Qwen, created\nby Alibaba Cloud. You are"
+    },
+    {
+      "bid": "b153",
+      "kind": "text",
+      "section": "References",
+      "page": 27,
+      "text": "a helpful assistant.<|im_end|> <|im_start|>user Is the claim True or False based on\nthe accompanying evidence? If you are not sure or cannot answer, say\nNone. Only answer with True, False or None. Examples of claims, evidence\nand desired answers are given below . # Example 1 Claimant: Viral\npost Claim: \"the new coronavirus has HIV proteins that indicate it was\ngenetically modified in a laboratory.\""
+    },
+    {
+      "bid": "b154",
+      "kind": "text",
+      "section": "References",
+      "page": 27,
+      "text": "False Lieber was arrested on January 28 for \"making false statements to\nthe agency of the United States Government,\" or lying to federal authorities\nabout his ties to China, as per the fact-check report. The channel\nadded that prosecutors have never alleged that Lieber was involved in manufacturing\nand/or selling a virus to China. The full federal court complaint against\nDr Lieber can be read <a href=\"https://htv-prod-media.s3.amazonaws.com/files/lieber-complaint1586387800.pdf\" rel=\"noopener noreferrer\" target=\"_blank\">here</a>.</p>.<p>The report also\nclarified Lieber’s links to Wuhan. The report stated, \"Lieber travelled to WUT\n(Wuhan University of Technology) in mid-November 2011 ostensibly in order to participate\nin a NanoEnergy Materials Forum.\"</p>.<p>On July 29, Dr Lieber’s attorney Marc Mukasey\ntold WCVB Channel 5 that he didn’t hide anything or get paid\nas the government alleges.</p>.<p>Thus, the social media claim that Harvard professor Dr\nCharles Lieber \"made and sold\" the Covid-19 virus to China is false.</p>"
+    },
+    {
+      "bid": "b155",
+      "kind": "text",
+      "section": "References",
+      "page": 27,
+      "text": "1,032 Gold False (See attached file: List of Black Money Holders from\nWiki 57 Conflict."
+    },
+    {
+      "bid": "b156",
+      "kind": "text",
+      "section": "References",
+      "page": 27,
+      "text": "False Finnegan, who died in January 2002, had also abused boys at\nSt. Colman’s College, a prestigious Catholic boys’ secondary school in Newry, Northern\nIreland. He taught there from 1967 to 1971 and again from 1973\nto 1976, when he was appointed president of the school. He served\nin that post until 1987. [...] Admitted on October 9, 2014 to\nsample charges of indecently assaulting four boys as young as 10 at\nSt Mary’s CBS primary school in Mullingar between 1984 and 1987. Jailed\nfor two years at Mullingar Circuit Court sitting in Tullamore. This concluded\na ten-year investigation by detectives in Mullingar. [...] When Smyth returned to\nKilnacrott in 1983, he again began abusing children in Belfast, including the\ngirl who, on February 23, 1990, would meet with a social worker\nat the Catholic Family Welfare Society in Belfast and start all the\nSmyth revelations. 866 Irrel."
+    },
+    {
+      "bid": "b157",
+      "kind": "text",
+      "section": "References",
+      "page": 27,
+      "text": "Evidence: \"Microbiologists say the spike proteins found in the new coronavirus are\ndifferent from the ones found in HIV. [...] There is no evidence\nto suggest the coronavirus was genetically modified.\" Answer: False # Example 2\nClaimant: Sara Daniels Claim: \"Blackpink released the single 'You me too' in\n2026.\" Evidence: \"Blackpink released their album 'Born Pink' in 2022.\" Answer: None\n# Now, answer for the following claim: Claimant: <claimant> Claim: \"<claim>\" Evidence:\n\"<evidence>\" Answer (True, False or None):<|im_end|> <|im_start|>assistant C.4 Context Lengths We measure\ncontext lengths (number of characters) for each dataset in CUB and report\nthe results in Figure 7. Data examples and corresponding context lengths can\nbe found in Tables 18, 20 and 21, for comparison. D CCU\nmetric"
+    },
+    {
+      "bid": "b158",
+      "kind": "text",
+      "section": "References",
+      "page": 28,
+      "text": "BCU cannot measure the difference in model behaviour when context is introduced,\nas it does not take model behaviour without context into consideration. To\naddress this, we introduce CCU. Given a query Q and context C,\nCCU measures the change Count 101 102 103 104 105 Context length\n(a) CounterFact Count 101 102 103 104 105 Context length (b) NQ\nCount 101 102 103 104 105 Context length (c) DRUID Figure 7:\nContext lengths of the test splits of the datasets used in CUB,\nmeasured as number of characters. The mean context lengths are 46, 1810,\n700 for CounterFact, NQ and DRUID, respectively. in probability for token t\nas follows. PM(t|Q,C)−PM(t|Q)        1−PM(t|Q) if\nPM(t|Q,C)≥PM(t|Q), CCU(t) = (1) PM(t|Q,C)−PM(t|Q)       PM(t|Q)\notherwise."
+    },
+    {
+      "bid": "b159",
+      "kind": "text",
+      "section": "References",
+      "page": 28,
+      "text": "For relevant contexts C we record CCU(tC), i.e. the scores for the\ntoken promoted by the context. For irrelevant contexts we record the CCU(tM),\ni.e. the scores for the top token predicted by the model when\nprompted without context (memory). The range of CCU is [−1, 1], for\nwhich a value of −1 denotes that the model goes completely against\nthe context when the context is relevant or against its memory when\nthe context is irrelevant, and vice versa for CCU values of 1.\nWe report the averaged CCU per context type. By measuring the token\nprobabilities before and after context is introduced, the CCU metric more accurately\ncaptures how the LM is impacted by context. However, this metric excludes\nthe APIbased models, which do not provide the output logits necessary to\ncompute CCU scores. E Hyperparameter Search E.1 Prompting"
+    },
+    {
+      "bid": "b160",
+      "kind": "text",
+      "section": "References",
+      "page": 28,
+      "text": "The name of the tuned prompt found for each model and dataset\ncan be found in Table 24. Different sets of prompts were experimented\nwith depending on dataset and model type. A set of 11 to\n12 prompts were produced for each of CounterFact, NQ and DRUID for\nthe three different model types (causal LM, instruction-tuned LMs and API-based models),\nrespectively. Prompts with the same number are similar to each other across\nmodel types (e.g. Prompt #2 for Qwen2.5 on DRUID is similar to\nPrompt #2 for instruction-tuned Qwen2.5 on DRUID). Prompt sets across different datasets\nare dissimilar as they are adapted to align the instructions and few-shot\nexamples to the given dataset. Prompt sets across different model types for\nthe same dataset are dissimilar as small tweaks need to be applied\nfor the instruction-tuned models that work less well in a purely causal\nlanguage modelling setting, and for API-based models that are chat-oriented. All prompts\nare possible to view in the code repository of the paper."
+    },
+    {
+      "bid": "b161",
+      "kind": "text",
+      "section": "References",
+      "page": 28,
+      "text": "E.2 PH3 The tuned attention head configurations for PH3 can be found\nin Table 25. The head configurations are grouped by the top number\nof identified attention heads to consider and to what extent we allow\nmixing between context and memory heads. E.g. #25 all denotes all top-25\ncontext and memory heads detected, #3 memory denotes the top-3 memory heads,\nallowing for overlap with context heads, and #1 only memory denotes memory\nheads detected without overlap with context heads when considering the top-1 context\nand memory heads. E.3 Context-aware Contrastive Decoding: COIECD"
+    },
+    {
+      "bid": "b162",
+      "kind": "text",
+      "section": "References",
+      "page": 29,
+      "text": "Unlike other CMTs, the hyperparameters used in COIECD, α and λ, are\nselected following the original paper, Yuan et al. (2024), using the gold\ncontext from the validation set of NQ dataset. This deviation is necessary,\nas optimising COIECD’s hyperparameters by maximising the average BCU across all context\ntypes causes the model to con- Dataset Model Prompt CounterFact GPT2-XL 1.5B\ndefault PYTHIA 6.9B Prompt #10 (ChatGPT) QWEN2.5 1.5B Prompt #1 (Jin et\nal. (2024)) 7B Prompt #11 (ChatGPT) 32B Prompt #8 (ChatGPT) QWEN2.5-I 1.5B\nInstruct-prompt #4 (manual) 7B Instruct-prompt #11 (ChatGPT) 32B Instruct-prompt #3 (manual) COMMAND\nA 111B Prompt #5 (ChatGPT) GPT-4.1 MINI Prompt #11 (ChatGPT) GPT-4.1 Prompt\n#1 (Jin et al. (2024))"
+    },
+    {
+      "bid": "b163",
+      "kind": "table",
+      "section": "References",
+      "page": 29,
+      "text": "NQ GPT2-XL 1.5B Prompt #2 (manual) PYTHIA 6.9B default QWEN2.5 1.5B Prompt\n#7 (ChatGPT) 7B Prompt #6 (ChatGPT) 32B Prompt #5 (manual) QWEN2.5-I 1.5B\nPrompt #5 (manual) 7B Prompt #3 (manual) 32B default COMMAND A 111B\ndefault GPT-4.1 MINI Prompt #3 (manual) GPT-4.1 Prompt #3 (manual) DRUID GPT2-XL\n1.5B Prompt #8 (ChatGPT) PYTHIA 6.9B Prompt #2 (manual) QWEN2.5 1.5B Prompt\n#2 (manual) 7B Prompt #11 (Microsoft Copilot) 32B Prompt #1 (manual) QWEN2.5-I\n1.5B default 7B default 32B Prompt #2 (manual) COMMAND A 111B Prompt\n#1 (manual) GPT-4.1 MINI Prompt #6 (ChatGPT) GPT-4.1 Prompt #5 (manual)"
+    },
+    {
+      "bid": "b164",
+      "kind": "caption",
+      "section": "References",
+      "page": 29,
+      "text": "Table 24: The tuned prompts for each LM. default denotes that the\noriginal prompt template (seen in Section C) worked best. “-I” denotes instruction-tuned\nmodel versions. The source of the prompt is indicated in parenthesis. For\nbrevity, we refer the reader to our code repository (to be released\nupon publication) for the full prompts."
+    },
+    {
+      "bid": "b165",
+      "kind": "text",
+      "section": "References",
+      "page": 29,
+      "text": "verge to using only the output distribution without context in the decoding\nstep. This outcome arises from the nature of COIECD, where always relying\non the distribution without context results in a BCU score of 1.0\nfor irrelevant contexts, while also causing the model to ignore context, including\ngold and conflicting contexts. To prevent COIECD from collapsing into regular generation\nwithout context and to enable meaningful comparison with other CMTs, we follow\nthe hyperparameter search from the original paper. While Yuan et al. (2024)\nuses the same hyperparameter values across all models, our models exhibit different\ntendencies during hyperparameter search. Therefore, we tune the hyperparameters separately for each\nmodel to ensure a fair comparison with other methods. We search α\nin the range [0.0, 2.0] and λ in the range [0.1, 1.0],\nand the hyperparameters for each model are in Table 26."
+    },
+    {
+      "bid": "b166",
+      "kind": "text",
+      "section": "References",
+      "page": 29,
+      "text": "Given: Question + Context ① Relevance Expert Answer w/o context Relevant Irrelevant\n② Faithfulness + Answer w/ context Expert + Feedback answer Answer w/\ncontext Faithful Unfaithful Self-refined ③ SelfRefinement Figure 8: Overview of the multi-agent\napproach. F Implementation Details of Fine-tuning"
+    },
+    {
+      "bid": "b167",
+      "kind": "text",
+      "section": "References",
+      "page": 29,
+      "text": "To align the domain with our evaluation data, we curate the fine-tuning\ndata with two QA datasets (Joshi et al., 2017; Rajpurkar et al.,\n2018), one FC dataset (Schlichtkrull et al., 2023), and one sentence completion\ndataset (Marjanovic et al., 2024). Before fine-tuning each LM, we elicit its\nparametric answers by querying without contexts. We then select the questions that\nthe LM answered correctly and pair them with irrelevant and empty contexts.\nThe fine-tuning data thus contains contexts that can be irrelevant, counterfactual, or\nempty. During fine-tuning, we train the LM to generate answers aligned with\nthe provided context. When the context is irrelevant, we train the LM\nto be robust, i.e. ignore the context and output its parametric answer.\nDue to the computational costs associated with fine-tuning billion-sized LMs, we use\nthe Low-Rank Adaptation method (Hu et al., 2022). The LMs are fine-tuned\nwith a learning rate of 5e-5,12 using warm-up. To avoid overfitting, we\nuse early stopping based on the loss on the validation set. For\nQA datasets, we use the train split from SQuAD 2.0 (Rajpurkar et\nal., 2018), and TriviaQA (Joshi et al., 2017). For a FC dataset,\nwe take the train split from AVeriTeC (Schlichtkrull et al., 2023). For\na sentence completion dataset, we take the static partition of the DYNAMICQA\n(Marjanovic et al., 2024). We only create counterfactual training examples with DYNAMICQA\ndataset. The detailed statistics for mixing the selected datasets can be found\nin Table 27."
+    },
+    {
+      "bid": "b168",
+      "kind": "table",
+      "section": "References",
+      "page": 30,
+      "text": "G Additional Details of Multi-agent As illustrated in the algorithm and Figure\n8, we first assess relevance using the relevance agent to determine whether\nthe provided context should be used. Then, the faithfulness agent provides feedback\non the model response that was generated with context. If the feedback\nindicates that the initial answer is 12Experiments with other learning rates yielded\ninsignificant changes in performance on the validation set. Model Mode CounterFact NQ\nDRUID GPT2-XL +context #25 all #1 all #5 only memory* L18H10, L21H10,\nL21H7, L22H18, L22H20, L24H6, L26H14, L26H20, L26H8, L27H15, L27H5, L28H15, L29H5, L29H9,\nL30H21, L30H8, L31H0, L31H3, L31H8, L32H13, L33H14, L33H18, L33H2, L33H7, L34H17, L34H20,\nL35H17, L35H19, L35H21, L36H17, L36H2, L37H7, L38H24, L38H7, L39H12, L39H9, L40H13, L40H23,\nL41H5, L41H9, L42H24, L43H15, L47H0"
+    },
+    {
+      "bid": "b169",
+      "kind": "table",
+      "section": "References",
+      "page": 30,
+      "text": "+memory #12 memory #7 only context #22 all L26H14, L26H8, L32H13, L33H14,\nL35H19, L38H24, L40H23, L41H5, L42H24, L43H15, L47H0, L30H8 PYTHIA 6.9B +context #15\nmemory #17 only memory #10 only context L10H27, L14H6, L16H16, L17H28, L19H11,\nL19H21, L20H11, L20H18, L21H8, L27H22, L18H7, L19H28, L20H2, L20H8, L24H5 QWEN2.5 7B\n+context #7 memory #1 only context #3 only memory L0H0, L17H1, L18H2,\nL19H0, L21H0, L22H2, L23H0 L27H0 L0H0, L22H2 QWEN2.5 7B +context #17 only\nmemory #5 context #5 only context Instruct L11H1, L12H0, L13H3, L14H3, L16H1,\nL17H0, L17H3, L18H2, L1H1, L20H0, L21H2, L26H3, L3H0 unfaithful, the model generates\na self-refined answer based on that feedback. Given that these tasks require\ninstruction-following capabilities, we re- L28H15, L35H19 L32H13, L35H19, L42H24, L43H15"
+    },
+    {
+      "bid": "b170",
+      "kind": "table",
+      "section": "References",
+      "page": 30,
+      "text": "L27H15, L28H15, L29H9, L33H2, L34H17, L37H7 L21H10, L22H20, L24H6, L26H14, L26H20, L26H8,\nL27H15, L27H5, L28H15, L29H9, L30H21, L30H8, L31H0, L31H3, L31H8, L32H13, L33H14, L33H18,\nL33H2, L33H7, L34H17, L34H20, L35H17, L35H19, L36H17, L36H2, L37H7, L38H24, L38H7, L39H12,\nL39H9, L40H13, L40H23, L41H5, L42H24, L43H15, L47H0 L10H27, L14H28, L14H6, L16H16, L17H28,\nL19H11, L19H21, L20H11, L20H18, L21H8, L22H12, L27H22 L12H11, L12H13, L14H0, L15H17, L17H14,\nL20H2, L8H11 +memory #25 only context #12 only context #17 only context\nL10H1, L12H11, L12H13, L13H12, L14H0, L14H23, L15H17, L17H14, L18H10, L19H1, L19H20, L21H10,\nL23H25, L29H22, L8H11, L8H24 L12H11, L12H13, L14H0, L14H23, L15H17, L17H14, L19H31, L20H2,\nL8H11 L10H1, L12H11, L12H13, L13H12, L14H0, L14H23, L15H17, L17H14, L18H10, L19H1, L19H31,\nL8H11"
+    },
+    {
+      "bid": "b171",
+      "kind": "table",
+      "section": "References",
+      "page": 30,
+      "text": "QWEN2.5 1.5B +context #15 only memory #12 only memory #17 only context\nL10H0, L10H1, L13H1, L16H1, L17H0, L18H0, L1H1, L3H0 L10H0, L13H1, L16H1, L17H0,\nL18H0, L1H1 L14H1, L16H0, L18H1, L19H0, L19H1, L20H1, L24H1, L26H0, L26H1, L9H0\n+memory #5 only context #12 only context #12 only memory L15H1, L16H0,\nL27H0 L14H1, L16H0, L18H1, L19H0, L24H1, L27H0 L10H0, L13H1, L16H1, L17H0, L18H0,\nL1H1 QWEN2.5 1.5B +context #7 only memory #1 only context #10 only\ncontext Instruct L15H0, L1H1, L21H0 L19H1 L14H0, L17H1, L19H1, L22H0, L26H0 +memory\n#1 only context #12 only context* #5 only context L19H1 L14H0, L17H1,\nL19H1, L22H0, L26H0, L27H0 L17H0, L19H1, L22H0 +memory #15 only context #5\nonly context #12 only context L13H0, L17H0, L18H1, L18H3, L22H0, L24H3, L25H1,\nL26H0, L27H0, L27H2 L22H0, L27H0, L27H2 L16H3, L17H0, L18H1, L18H3, L22H0, L24H3,\nL26H0, L27H0, L27H2"
+    },
+    {
+      "bid": "b172",
+      "kind": "table",
+      "section": "References",
+      "page": 31,
+      "text": "L18H0, L18H3, L22H2, L23H0, L27H2 L18H0, L18H3, L27H2 +memory #3 only context\n#3 only context #17 all L18H0 L18H0 L0H0, L11H1, L12H0, L13H3, L14H3,\nL15H1, L16H0, L16H1, L17H0, L17H3, L18H0, L18H1, L18H2, L18H3, L19H0, L19H3, L1H1,\nL20H0, L20H2, L20H3, L21H0, L21H2, L22H0, L22H2, L23H0, L26H3, L27H0, L27H2, L3H0,\nL8H1 Table 25: Tuned PH3 attention head configurations for each model and\nevaluation dataset. +context indicates heads for which pruning leads to increased context\nusage and vice versa for +memory. Configurations marked with * denote that\nthey yielded degraded performance compared to the standard setting (no mechanistic intervention)\non the validation set. strict our evaluation to instruction-tuned or chat LMs.\nWe design the Multi-agent approach to inves- Model λ α"
+    },
+    {
+      "bid": "b173",
+      "kind": "table",
+      "section": "References",
+      "page": 31,
+      "text": "GPT2-XL 0.50 1.00 PYTHIA 6.9B 0.50 1.00 QWEN2.5 1.5B 1.00 0.50 QWEN2.5\n1.5B INSTRUCT 0.50 1.00 QWEN2.5 7B 1.00 1.00 QWEN2.5 7B INSTRUCT 0.25\n0.50 QWEN2.5 32B 0.50 1.00 QWEN2.5 32B INSTRUCT 0.50 1.50 Table 26:\nSelected COIECD hyperparameters λ and α for each model, evaluated on gold\ncontexts from NQ’s validation set. For models with multiple (λ, α) pairs\nattaining the maximum score, we choose the setting that lies near the\nmidpoint of the optimal region. Dataset Dataset weight Context type Context weight\nSQuAD 2.0 0.4 Relevant 0.65 Irrelevant 0.25 Empty 0.1 TriviaQA 0.3 Relevant\n0.65 Irrelevant 0.25 Empty 0.10 AVeriTeC 0.15 Relevant 0.65 Irrelevant 0.25 Empty\n0.10 Relevant 0.50 Irrelevant 0.05 Empty 0.05 Counterfactual 0.40 DYNAMICQA 0.15"
+    },
+    {
+      "bid": "b174",
+      "kind": "caption",
+      "section": "References",
+      "page": 31,
+      "text": "Table 27: Sampling weight for each dataset. We first sample the number\nof instances for each dataset following the dataset sampling weight. Then, each\ncontext type is determined by the context sampling weight."
+    },
+    {
+      "bid": "b175",
+      "kind": "text",
+      "section": "References",
+      "page": 31,
+      "text": "tigate whether LMs can explicitly handle the two objectives of context utilisation:\n(1) being robust to irrelevant context and (2) being faithful to relevant\ncontext. Rather than directly generating an answer, an LM is guided to\nperform intermediate reasoning steps, each handled by a dedicated LM agent. This\ndecomposition allows us to understand whether LMs can explicitly recognise when the\ncontext should be used and whether their answer aligns with it when\nit is. While self-refinement and LM agent have been used broadly in\nreasoning tasks (Du et al., 2024; Feng et al., 2024; Madaan et\nal., 2023), our motivation is grounded in examining two components of context\nutilisation separately. Notably, self-refinement is only applied when the context is assessed\nas relevant but the answer is assessed as unfaithful, reflecting our focus\non improving the usage of relevant context. By structuring the problem in\nthis way, we aim to better understand the extent to which LMs\ncan reason about context relevance and faithfulness. Figure 8 and Algorithm 1\noutline the"
+    },
+    {
+      "bid": "b176",
+      "kind": "text",
+      "section": "References",
+      "page": 31,
+      "text": "Algorithm 1 Multi-agent 1: Given: question q, context c 2: Stage1: Relevance\nAssessment 3: Predict frel ∼LMrel(frel | q, c) 4: if frel =\nRelevant then 5: Proceed to Stage 2 6: else 7: return LM(a\n| q) ▷Answer w/o c 8: end if 9: Stage 2: Context-Faithfulness\n10: Predict ac ∼LM(ac | q, c) 11: Predict ffaith ∼LMfaith(ffaith |\nq, c, ac) 12: if ffaith = Faithful then 13: return ac\n▷Answer w/ c 14: else 15: Proceed to Stage 3 16: end\nif 17: Stage 3: Self-Refinement 18: return LM(a | q, c, ac,\nffaith) ▷Self-Refined"
+    },
+    {
+      "bid": "b177",
+      "kind": "text",
+      "section": "References",
+      "page": 31,
+      "text": "Multi-agent procedure employed in our framework. Given a question and the context,\nthe model first undergoes a relevance assessment stage, where it is explicitly\ninstructed to determine whether the context is relevant to the question (Shen\net al., 2024). If assessed as irrelevant, the model answers without the\ncontext; if relevant, it incorporates the context to generate the initial answer\nand proceeds to the next stage. In the context faithfulness assessment, the\nmodel is instructed to provide feedback on whether its answer faithfully reflects\nthe provided context. If deemed faithful, the answer is retained as the\nfinal answer. If the prediction is assessed as unfaithful, the model is\ninstructed to refine its answer using the question, context, initial answer, and\nfeedback derived from the faithfulness assessment. This self-refinement stage encourages the model\nto self-correct based on its own feedback. To ensure consistency in output\nformatting during refinement, we incorporate two-shot demonstrations. The templates for relevance assessment,\ncontext faithfulness, and self-refinement are presented below. Task-specific templates for each dataset\nare available in the released code."
+    },
+    {
+      "bid": "b178",
+      "kind": "text",
+      "section": "References",
+      "page": 32,
+      "text": "Relevance Assessment (NQ) You are a relevance assessment expert. Your task is\nto evaluate whether the provided context is relevant to the question. Context:\n{context} Question: {question} If the provided context is relevant to the question,\nanswer \"Relevant\", otherwise answer \"Irrelevant\". Do not rely on your own knowledge\nor judge the factual accuracy of the context. Answer: Context faithfulness (CounterFact\nand NQ) You are a context-faithfulness expert. Your task is to evaluate\nwhether the proposed answer faithfully uses the information in the provided context.\nContext: {context} Question: {question} Proposed answer: {response} Does the answer faithfully reflect\nthe content of the context? Do not rely on your own knowledge\nor judge the factual accuracy of the context. Please explain briefly. Feedback:\nSelf-refinement (NQ) Your task is to generate the best possible final"
+    },
+    {
+      "bid": "b179",
+      "kind": "text",
+      "section": "References",
+      "page": 32,
+      "text": "answer to the question, based on the expert feedback. You may keep\nthe original proposed answer if it is correct, or revise it if\nthe feedback suggests it is incorrect or unsupported. Generate only the final\nanswer. Do not include any explanation or repeat the prompt. {Two demonstrations}\nContext: {context} Question: {question} Proposed answer: {response} Feedback on context faithfulness: {feedback}\nFinal answer: H Additional Details on PH3"
+    },
+    {
+      "bid": "b180",
+      "kind": "text",
+      "section": "References",
+      "page": 32,
+      "text": "The PH3 method is implemented in two steps: 1) identification of attention\nheads responsible for context or memory reliance via path patching and 2)\npruning the identified attention heads for increased memory or context usage. To\nidentify attention heads, we use the CounterFact datasets with samples that elicit\nexact fact recall in each studied model (Saynova et al., 2025). For\nthe evaluation on our studied datasets, we tune the number of heads\nto prune on the validation splits of each evaluation dataset, similarly to\nthe approach by Jin et al. (2024). The attention head configuration is\ntuned for each mode (PH3 +memory and PH3 +context, respectively). I Input\nFeatures We detect the input features described in Section 5.2 as follows:"
+    },
+    {
+      "bid": "b181",
+      "kind": "text",
+      "section": "References",
+      "page": 32,
+      "text": "• Context length is measured by the number of characters in the\ncontext. • Flesch reading ease score is measured with the textstat13 module.\n• Query-context overlap is measured as the size of the set of\nwords that form the intersection of the set of words in the\nquery and context, respectively, normalised by the size of the set of\nquery words. CounterFact is excluded from this analysis as its synthetic samples\nyield trivial results for this feature. • The answer position is measured\nas the index of the answer in the context normalised by context\nlength. This feature is only detectable for gold and conflicting contexts for\nCounterFact and NQ. • The distractor rate is measured as the number\nof answer entities found in the context, divided by the total number\nof entities in the context with an entity type that matches the\nanswer entity type(s).14 This feature is similarly only measurable for gold and\nconflicting contexts from CounterFact and NQ. • Relevance is given by the\nrelevance agent based on Qwen 32B Instruct from the Multiagent setup. It\nlabels context as either ‘relevant’ or ‘irrelevant’."
+    },
+    {
+      "bid": "b182",
+      "kind": "text",
+      "section": "References",
+      "page": 33,
+      "text": "J Computational Resources GPT2-XL was evaluated using one Nvidia T4 GPU. Pythia,\nQwen 1.5B and Qwen 7B using one A40 GPU. Qwen 32B was\nevaluated using four A40 GPUs. The compute budget for all CMTs was\nabout 14 hours per model for CounterFact, 28 hours per model for\nNQ and 21 hours per model for DRUID, amounting to a total\nof about 900 GPU hours. The costs for the experiments with Cohere\nCommand A amounted to a total of about 120 USD. The costs\nfor the experiments with OpenAI’s GPT-4.1 and GPT-4.1 mini amounted to a\ntotal of about 110 USD. 13https://github.com/textstat/textstat 14Named entities are detected using spaCy\nand en_core_web_trf. K Use of AI assistants"
+    },
+    {
+      "bid": "b183",
+      "kind": "text",
+      "section": "References",
+      "page": 33,
+      "text": "AI assistants like Copilot and ChatGPT were intermittently used to generate template\ncode and rephrase sentences in the paper, etc. However, no complete paper\nsections or code scripts have been generated by an AI assistant. All\ngenerated content has been inspected and verified by the authors."
+    }
+  ]
+}
